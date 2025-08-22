@@ -15,7 +15,7 @@ mod registry;
 fn read_file(file_path: &str) -> Vec<u8> {
     let mut file = File::open(file_path).expect("File path does not exist or inaccessible!");
     let mut bytes: Vec<u8> = Vec::new();
-    file.read_to_end(&mut bytes);
+    let _ = file.read_to_end(&mut bytes);
     bytes
 }
 
@@ -31,13 +31,13 @@ fn main() -> Result<()> {
     match cli.command {
         cli::Commands::Convert { input, output } => {
             let in_format: &dyn FileFormat =
-                registry::get_format(&registry::get_file_extension(&input));
+                registry::get_format(registry::get_file_extension(&input));
             let out_format: &dyn FileFormat =
                 registry::get_format(registry::get_file_extension(&output));
 
             let parsed_input = in_format
                 .parse(&read_file(&input))
-                .expect("Could not parse file!");
+                .expect("Could not parse file");
             let converter = registry::get_converter(in_format, out_format);
             let converted_content =
                 match registry::is_reverse_conversion(in_format, out_format, converter) {

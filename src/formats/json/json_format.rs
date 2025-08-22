@@ -1,5 +1,5 @@
 use crate::formats::base_format::FileFormat;
-use crate::formats::file_content::Content;
+use crate::formats::file_content::{Content, FormatExtras, StructuredData};
 use anyhow::Result;
 
 pub const ID: &str = "json";
@@ -11,11 +11,29 @@ impl FileFormat for JsonFileFormat {
         ID
     }
 
-    fn parse(&self, input: &Vec<u8>) -> Result<Content> {
-        todo!()
+    fn parse(&self, input: &[u8]) -> Result<Content> {
+        let input_str = str::from_utf8(input)
+            .map_err(|e| anyhow::anyhow!("Could not convert bytes to str! ({})", e))?;
+
+        if input_str.trim().starts_with('[') {
+            let values: Vec<StructuredData> = serde_json::from_slice(input)
+                .map_err(|e| anyhow::anyhow!("Error parsing JSON array! ({})", e))?;
+            Ok(Content::Structured(
+                StructuredData::Array(values),
+                Some(FormatExtras::new()),
+            ))
+        } else {
+            let parsed_json: StructuredData = serde_json::from_slice(input)
+                .map_err(|e| anyhow::anyhow!("Malformed JSON! ({})", e))?;
+            Ok(Content::Structured(parsed_json, Some(FormatExtras::new())))
+        }
     }
 
     fn serialize(&self, data: &Content) -> Result<String> {
-        todo!()
+        match data {
+            Content::Structured(json, _attrs) => serde_json::to_string(json)
+                .map_err(|e| anyhow::anyhow!("Could not serialize JSON! ({})", e)),
+            _ => anyhow::bail!("Unhandled data fallback in JSON serialization!"),
+        }
     }
 }
