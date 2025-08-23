@@ -27,7 +27,7 @@ impl FileFormat for YamlFileFormat {
             Content::Structured(yaml, _attrs) => {
                 Ok(serde_yaml::to_string(yaml).expect("Could not serialize YAML!"))
             }
-            _ => anyhow::bail!("Unhandled data falthrough in YAML serialization!"),
+            _ => anyhow::bail!("Unhandled data fallthrough in YAML serialization!"),
         }
     }
 }

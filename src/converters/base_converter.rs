@@ -13,7 +13,7 @@ pub trait FileConverter: Send + Sync {
     fn reverse_convert(&self, input: &Content) -> Result<Content> {
         match self.is_bidirectional() {
             true => Ok(input.clone()),
-            false => anyhow::bail!("Reverse conversion not supported"),
+            false => anyhow::bail!("Reverse conversion not supported!"),
         }
     }
 }

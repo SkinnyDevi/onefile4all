@@ -4,6 +4,7 @@ use std::path::Path;
 use lazy_static::lazy_static;
 
 use crate::converters::base_converter::FileConverter;
+use crate::format_error;
 use crate::formats::base_format::FileFormat;
 use crate::formats::json::json_format::JsonFileFormat;
 use crate::formats::yaml::yaml_format::YamlFileFormat;
@@ -25,14 +26,14 @@ pub fn get_file_extension(file_path: &str) -> &str {
     Path::new(file_path)
         .extension()
         .and_then(|ext| ext.to_str())
-        .expect("File path has no extension!")
+        .expect(format_error!("File path has no extension!"))
 }
 
 pub fn get_format(extension: &str) -> &dyn FileFormat {
     FORMAT_REGISTRY
         .get(extension)
         .cloned()
-        .expect("Format not found in registry!")
+        .expect(format_error!("Format not found in registry!"))
 }
 
 pub fn is_reverse_conversion(
@@ -62,5 +63,7 @@ pub fn get_converter(
                     && c.target_id() == input_format.id())
         })
         .copied() // Converts Option<&&'static dyn FileConverter> to Option<&'static dyn FileConverter>
-        .expect("No converter found for the formats specified!")
+        .expect(format_error!(
+            "No converter found for the formats specified!"
+        ))
 }
