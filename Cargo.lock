@@ -467,6 +467,7 @@ dependencies = [
  "jpeg-encoder",
  "kamadak-exif",
  "lazy_static",
+ "once_cell",
  "png",
  "serde",
  "serde_json",

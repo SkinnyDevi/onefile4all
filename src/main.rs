@@ -14,7 +14,10 @@ fn main() -> Result<()> {
     logger::init(cli.quiet);
 
     match cli.command {
-        cli::commands::Commands::Convert { input, output } => {
+        cli::commands::Commands::Convert(options) => {
+            let input = options.input;
+            let output = options.output;
+
             let in_format: &dyn FileFormat =
                 registry::get_format(registry::get_file_extension(&input));
             let out_format: &dyn FileFormat =
