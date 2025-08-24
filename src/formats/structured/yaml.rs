@@ -22,11 +22,13 @@ impl FileFormat for YamlFileFormat {
         }
     }
 
-    fn serialize(&self, data: &Content) -> Result<String> {
+    fn serialize(&self, data: &Content) -> Result<Vec<u8>> {
         match data {
-            Content::Structured(yaml, _attrs) => {
-                Ok(serde_yaml::to_string(yaml).expect("Could not serialize YAML!"))
-            }
+            Content::Structured(yaml, _attrs) => Ok(Vec::from(
+                serde_yaml::to_string(yaml)
+                    .expect("Could not serialize YAML!")
+                    .as_bytes(),
+            )),
             _ => anyhow::bail!("Unhandled data fallthrough in YAML serialization!"),
         }
     }

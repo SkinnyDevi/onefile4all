@@ -43,7 +43,7 @@ fn main() -> Result<()> {
             let serialized_output = out_format
                 .serialize(&converted_content)
                 .expect(format_error!("Could not serialize output"));
-            io::write_file(&output, &serialized_output, cli.quiet);
+            io::write_file(&output, serialized_output, cli.quiet);
         }
     }
 

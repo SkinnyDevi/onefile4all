@@ -43,8 +43,8 @@ pub fn read_file(file_path: &str, quiet: bool) -> Vec<u8> {
     bytes
 }
 
-pub fn write_file(file_path: &str, content: &str, quiet: bool) {
-    let total = content.as_bytes().len() as u64;
+pub fn write_file(file_path: &str, content: Vec<u8>, quiet: bool) {
+    let total = content.len() as u64;
     let pb = if !quiet && atty::is(Stream::Stdout) {
         let pb = ProgressBar::new(total);
         let style = ProgressStyle::with_template("{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {bytes}/{total_bytes} ({eta})").unwrap();
@@ -57,9 +57,9 @@ pub fn write_file(file_path: &str, content: &str, quiet: bool) {
     let file = File::create(file_path).expect(format_error!("Could not open to output file"));
     let mut writer = BufWriter::new(file);
     let mut written = 0usize;
-    let bytes = content.as_bytes();
+    let bytes = content.as_slice();
 
-    while written < bytes.len() {
+    while written < content.len() {
         match writer.write(&bytes[written..]) {
             Ok(0) => break,
             Ok(n) => {

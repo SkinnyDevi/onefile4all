@@ -13,3 +13,7 @@ lazy_static = "1.5.0"                              # Lazy registry
 indicatif = "0.17"                                 # Terminal progress bars
 atty = "0.2"                                       # Detect TTY and disable progress bars when piping
 chrono = { version = "0.4" }                       # Local time
+jpeg-decoder = "0.3"
+jpeg-encoder = "0.6.1"
+png = "0.17"
+kamadak-exif = "0.6.1"

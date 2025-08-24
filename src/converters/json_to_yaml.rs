@@ -1,12 +1,13 @@
 use anyhow::Result;
 
+use serde_json::Value as JsonValue;
+use serde_yaml::Value as YamlValue;
+
 use crate::converters::base_converter::FileConverter;
 use crate::formats::base_format::FileFormat;
 use crate::formats::file_content::Content;
-use crate::formats::json::json_format::JsonFileFormat;
-use crate::formats::yaml::yaml_format::YamlFileFormat;
-use serde_json::Value as JsonValue;
-use serde_yaml::Value as YamlValue;
+use crate::formats::structured::json::JsonFileFormat;
+use crate::formats::structured::yaml::YamlFileFormat;
 
 fn yaml_to_json(yaml: &YamlValue) -> JsonValue {
     match yaml {
@@ -57,9 +58,11 @@ impl FileConverter for JsonToYamlFileConverter {
     fn convert(&self, input: &Content) -> Result<Content> {
         match input {
             Content::Structured(_json, _attrs) => {
-                let json_str = JsonFileFormat
+                let json_raw = JsonFileFormat
                     .serialize(input)
                     .map_err(|e| anyhow::anyhow!("Could not serialize JSON! ({})", e))?;
+                let json_str = &String::from_utf8(json_raw)
+                    .map_err(|e| anyhow::anyhow!("Could not convert raw JSON to str! ({})", e))?;
                 let yaml_value: YamlValue = serde_yaml::from_str(&json_str)
                     .map_err(|e| anyhow::anyhow!("Could not parse JSON to YAML! ({})", e))?;
                 let yaml_str = serde_yaml::to_string(&yaml_value)
@@ -76,9 +79,11 @@ impl FileConverter for JsonToYamlFileConverter {
     fn reverse_convert(&self, input: &Content) -> Result<Content> {
         match input {
             Content::Structured(_json, _attrs) => {
-                let yaml_str = YamlFileFormat
+                let yaml_raw = YamlFileFormat
                     .serialize(input)
                     .map_err(|e| anyhow::anyhow!("Could not serialize YAML! ({})", e))?;
+                let yaml_str = &String::from_utf8(yaml_raw)
+                    .map_err(|e| anyhow::anyhow!("Could not convert raw YAML to str! ({})", e))?;
 
                 let yaml_value: YamlValue = serde_yaml::from_str(&yaml_str)
                     .map_err(|e| anyhow::anyhow!("Could not parse YAML! ({})", e))?;

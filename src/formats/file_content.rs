@@ -1,9 +1,10 @@
 use serde_json::Value;
 use std::collections::HashMap; // For structured data (recursive: null, bool, number, string, array, object)
 
+use crate::formats::image::EXIFData;
+use crate::formats::image::Metadata;
+
 // Metadata as a simple key-value map (e.g., {"width": "1920", "exif_orientation": "1"})
-type Metadata = HashMap<String, String>;
-type EXIFData = HashMap<String, String>;
 pub type StructuredData = Value;
 
 #[derive(Debug, Clone)]

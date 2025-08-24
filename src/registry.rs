@@ -4,10 +4,13 @@ use std::path::Path;
 use lazy_static::lazy_static;
 
 use crate::converters::base_converter::FileConverter;
+use crate::converters::jpeg_to_png::JpegToPngFileConverter;
 use crate::format_error;
 use crate::formats::base_format::FileFormat;
-use crate::formats::json::json_format::JsonFileFormat;
-use crate::formats::yaml::yaml_format::YamlFileFormat;
+use crate::formats::image::jpeg::JpegFileFormat;
+use crate::formats::image::png::PngFileFormat;
+use crate::formats::structured::json::JsonFileFormat;
+use crate::formats::structured::yaml::YamlFileFormat;
 
 use crate::converters::json_to_yaml::JsonToYamlFileConverter;
 
@@ -16,10 +19,14 @@ lazy_static! {
         let mut m = HashMap::new();
         m.insert(JsonFileFormat.id(), &JsonFileFormat as &dyn FileFormat);
         m.insert(YamlFileFormat.id(), &YamlFileFormat as &dyn FileFormat);
+        m.insert(JpegFileFormat.id(), &JpegFileFormat as &dyn FileFormat);
+        m.insert(PngFileFormat.id(), &PngFileFormat as &dyn FileFormat);
         m
     };
-    static ref CONVERTER_REGISTRY: Vec<&'static dyn FileConverter> =
-        vec![&JsonToYamlFileConverter as &dyn FileConverter,];
+    static ref CONVERTER_REGISTRY: Vec<&'static dyn FileConverter> = vec![
+        &JsonToYamlFileConverter as &dyn FileConverter,
+        &JpegToPngFileConverter as &dyn FileConverter
+    ];
 }
 
 pub fn get_file_extension(file_path: &str) -> &str {

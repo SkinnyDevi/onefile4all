@@ -29,9 +29,9 @@ impl FileFormat for JsonFileFormat {
         }
     }
 
-    fn serialize(&self, data: &Content) -> Result<String> {
+    fn serialize(&self, data: &Content) -> Result<Vec<u8>> {
         match data {
-            Content::Structured(json, _attrs) => serde_json::to_string(json)
+            Content::Structured(json, _attrs) => serde_json::to_vec(json)
                 .map_err(|e| anyhow::anyhow!("Could not serialize JSON! ({})", e)),
             _ => anyhow::bail!("Unhandled data fallback in JSON serialization!"),
         }
