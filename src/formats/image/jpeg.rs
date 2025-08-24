@@ -11,8 +11,9 @@ use crate::formats::image::{EXIFData, Metadata}; // If using EXIF crate
 
 pub struct JpegFileFormat;
 impl FileFormat for JpegFileFormat {
-    fn id(&self) -> &'static str {
-        "jpeg"
+    fn valid_formats(&self) -> Vec<&str> {
+        let formats: Vec<&str> = vec!["jpg", "jpeg", "tiff"];
+        formats
     }
 
     fn parse(&self, input: &[u8]) -> Result<Content> {

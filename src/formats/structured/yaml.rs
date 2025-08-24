@@ -2,13 +2,12 @@ use crate::formats::base_format::FileFormat;
 use crate::formats::file_content::{Content, StructuredData};
 use anyhow::Result;
 
-pub const ID: &str = "yaml";
-
 #[derive(Clone, Copy)]
 pub struct YamlFileFormat;
 impl FileFormat for YamlFileFormat {
-    fn id(&self) -> &'static str {
-        ID
+    fn valid_formats(&self) -> Vec<&str> {
+        let formats: Vec<&str> = vec!["yaml"];
+        formats
     }
 
     fn parse(&self, input: &[u8]) -> Result<Content> {

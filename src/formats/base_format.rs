@@ -3,7 +3,14 @@ use anyhow::Result;
 use crate::formats::file_content::Content;
 
 pub trait FileFormat: Send + Sync {
-    fn id(&self) -> &'static str;
+    fn valid_formats(&self) -> Vec<&str>;
+
+    fn id(&self) -> &str {
+        self.valid_formats()
+            .first()
+            .expect("No main format found for JSON File format!")
+    }
+
     fn parse(&self, input: &[u8]) -> Result<Content>;
     fn serialize(&self, data: &Content) -> Result<Vec<u8>>;
 }

@@ -16,8 +16,9 @@ use crate::formats::{
 
 pub struct PngFileFormat;
 impl FileFormat for PngFileFormat {
-    fn id(&self) -> &'static str {
-        "png"
+    fn valid_formats(&self) -> Vec<&str> {
+        let formats: Vec<&str> = vec!["png"];
+        formats
     }
 
     fn parse(&self, input: &[u8]) -> Result<Content> {

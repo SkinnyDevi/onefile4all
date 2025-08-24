@@ -16,12 +16,21 @@ use crate::converters::json_to_yaml::JsonToYamlFileConverter;
 
 lazy_static! {
     static ref FORMAT_REGISTRY: HashMap<&'static str, &'static dyn FileFormat> = {
-        let mut m = HashMap::new();
-        m.insert(JsonFileFormat.id(), &JsonFileFormat as &dyn FileFormat);
-        m.insert(YamlFileFormat.id(), &YamlFileFormat as &dyn FileFormat);
-        m.insert(JpegFileFormat.id(), &JpegFileFormat as &dyn FileFormat);
-        m.insert(PngFileFormat.id(), &PngFileFormat as &dyn FileFormat);
-        m
+        let mut registry = HashMap::new();
+        let formats: Vec<&'static dyn FileFormat> = vec![
+            &JsonFileFormat as &dyn FileFormat,
+            &YamlFileFormat as &dyn FileFormat,
+            &JpegFileFormat as &dyn FileFormat,
+            &PngFileFormat as &dyn FileFormat,
+        ];
+
+        for format in formats {
+            for ext in format.valid_formats() {
+                registry.insert(ext, format);
+            }
+        }
+
+        registry
     };
     static ref CONVERTER_REGISTRY: Vec<&'static dyn FileConverter> = vec![
         &JsonToYamlFileConverter as &dyn FileConverter,

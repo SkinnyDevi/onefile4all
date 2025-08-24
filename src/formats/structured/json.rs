@@ -2,13 +2,12 @@ use crate::formats::base_format::FileFormat;
 use crate::formats::file_content::{Content, FormatExtras, StructuredData};
 use anyhow::Result;
 
-pub const ID: &str = "json";
-
 #[derive(Clone, Copy)]
 pub struct JsonFileFormat;
 impl FileFormat for JsonFileFormat {
-    fn id(&self) -> &'static str {
-        ID
+    fn valid_formats(&self) -> Vec<&str> {
+        let formats: Vec<&str> = vec!["json"];
+        formats
     }
 
     fn parse(&self, input: &[u8]) -> Result<Content> {
