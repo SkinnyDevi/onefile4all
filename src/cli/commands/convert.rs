@@ -10,11 +10,10 @@ pub struct ConvertOptions {
     #[clap(short, long)]
     pub output: String,
 
-    /// Enable lossless conversion (e.g., for JPEG to PNG)
-    #[clap(long)]
-    pub lossless: bool,
-
     /// Compression quality (0-100) for applicable formats
     #[clap(long, default_value = "85")]
     pub quality: u8,
+
+    #[clap(long("preserve-exif"), default_value = "false")]
+    pub preserve_exif: bool,
 }

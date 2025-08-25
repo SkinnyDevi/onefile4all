@@ -2,9 +2,13 @@ use anyhow::Result;
 use clap::{Parser, Subcommand};
 use once_cell::sync::OnceCell;
 
-use crate::{cli::commands::convert::ConvertOptions, format_error};
+use crate::{
+    cli::commands::{convert::ConvertOptions, report::ReportOptions},
+    format_error,
+};
 
 pub mod convert;
+pub mod report;
 
 #[derive(Parser)]
 #[clap(
@@ -23,11 +27,13 @@ pub struct Cli {
 #[derive(Subcommand)]
 pub enum Commands {
     Convert(convert::ConvertOptions),
+    Report(report::ReportOptions),
 }
 
 #[derive(Clone, Debug)]
 pub struct CliArgs {
     pub convert_options: Option<ConvertOptions>,
+    pub report_options: Option<ReportOptions>,
     pub quiet: bool,
 }
 
@@ -38,6 +44,11 @@ pub fn parse_cli_args() -> Result<Cli> {
     let args = CliArgs {
         convert_options: match &cli.command {
             Commands::Convert(options) => Some(options.to_owned()),
+            _ => None,
+        },
+        report_options: match &cli.command {
+            Commands::Report(options) => Some(options.to_owned()),
+            _ => None,
         },
         quiet: cli.quiet,
     };

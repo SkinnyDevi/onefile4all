@@ -1,6 +1,6 @@
 use anyhow::Result;
 
-use crate::formats::file_content::Content;
+use crate::{cli::commands::report::ReportOptions, formats::file_content::Content};
 
 pub trait FileFormat: Send + Sync {
     fn valid_formats(&self) -> Vec<&str>;
@@ -13,4 +13,5 @@ pub trait FileFormat: Send + Sync {
 
     fn parse(&self, input: &[u8]) -> Result<Content>;
     fn serialize(&self, data: &Content) -> Result<Vec<u8>>;
+    fn report(&self, input: &[u8], options: ReportOptions) -> Result<()>;
 }

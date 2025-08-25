@@ -1,3 +1,4 @@
+use crate::cli::commands::report::ReportOptions;
 use crate::formats::base_format::FileFormat;
 use crate::formats::file_content::{Content, StructuredData};
 use anyhow::Result;
@@ -30,5 +31,45 @@ impl FileFormat for YamlFileFormat {
             )),
             _ => anyhow::bail!("Unhandled data fallthrough in YAML serialization!"),
         }
+    }
+
+    fn report(&self, input: &[u8], _options: ReportOptions) -> Result<()> {
+        let content = self.parse(input).expect("Failed to parse YAML for report!");
+        let extras_opt = if let Content::Structured(_, attrs) = &content {
+            attrs.clone()
+        } else {
+            None
+        };
+
+        let file_content = if let Content::Structured(yaml, ..) = &content {
+            serde_yaml::to_value(yaml)
+                .expect("Failed to extract YAML content for report!")
+                .as_mapping()
+                .cloned()
+                .unwrap_or_default()
+        } else {
+            anyhow::bail!("Failed to extract YAML content for report!");
+        };
+
+        println!("YAML Report:");
+        println!("- Input Size: {} bytes", input.len());
+
+        match extras_opt {
+            Some(extras) => {
+                if let Some(schema) = extras.schema {
+                    println!("- Schema: {}", schema);
+                } else {
+                    println!("- Schema: None");
+                }
+            }
+            None => (),
+        }
+
+        println!(
+            "- Keys: {:?}",
+            file_content.into_keys().collect::<Vec<_>>().len()
+        );
+
+        Ok(())
     }
 }

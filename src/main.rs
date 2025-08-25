@@ -47,10 +47,28 @@ fn main() -> Result<()> {
                 .serialize(&converted_content)
                 .expect(format_error!("Could not serialize output"));
             io::write_file(&output, serialized_output, cli.quiet);
+
+            log_info!("Conversion completed!");
+        }
+        cli::commands::Commands::Report(options) => {
+            let input = &options.input;
+            let in_format: &dyn FileFormat =
+                registry::get_format(registry::get_file_extension(input));
+
+            log_info!(
+                "Generating report for {} file",
+                in_format.id().to_uppercase()
+            );
+
+            let input_bytes = io::read_file(&input, cli.quiet);
+            in_format
+                .report(&input_bytes, options.clone())
+                .expect(format_error!("Could not generate report"));
+
+            println!();
+            log_info!("Report end.");
         }
     }
-
-    log_info!("Conversion completed!");
 
     Ok(())
 }

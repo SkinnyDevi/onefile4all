@@ -25,18 +25,8 @@ impl FileConverter for JpegToPngFileConverter {
     fn convert(&self, input: &Content) -> Result<Content> {
         // Ensure input is Content::Image
         match input {
-            Content::Image {
-                bytes,
-                format,
-                metadata,
-                exifdata,
-            } => {
-                if format != "RGBA8" {
-                    return Err(anyhow!("Input must be in RGBA8 format, got {}", format));
-                }
-                // Serialize to PNG bytes
+            Content::Image { .. } => {
                 let png_bytes = PngFileFormat.serialize(input)?;
-                // Parse back to Content::Image to ensure consistent output
                 PngFileFormat.parse(&png_bytes)
             }
             _ => Err(anyhow!(
@@ -46,20 +36,9 @@ impl FileConverter for JpegToPngFileConverter {
     }
 
     fn reverse_convert(&self, input: &Content) -> Result<Content> {
-        // Ensure input is Content::Image
         match input {
-            Content::Image {
-                bytes,
-                format,
-                metadata,
-                exifdata,
-            } => {
-                if format != "RGBA8" {
-                    return Err(anyhow!("Input must be in RGBA8 format, got {}", format));
-                }
-                // Serialize to JPEG bytes
+            Content::Image { .. } => {
                 let jpeg_bytes = JpegFileFormat.serialize(input)?;
-                // Parse back to Content::Image to ensure consistent output
                 JpegFileFormat.parse(&jpeg_bytes)
             }
             _ => Err(anyhow!(
