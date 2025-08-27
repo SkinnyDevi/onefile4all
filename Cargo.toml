@@ -13,10 +13,9 @@ lazy_static = "1.5.0"                              # Lazy registry
 indicatif = "0.17"                                 # Terminal progress bars
 atty = "0.2"                                       # Detect TTY and disable progress bars when piping
 chrono = { version = "0.4" }                       # Local time
-jpeg-decoder = "0.3"
-jpeg-encoder = "0.6.1"
-png = "0.17"
-kamadak-exif = "0.6.1"
-once_cell = "1.21.3"
-exiftool = "0.2.6"
-img-parts = "0.4.0"
+jpeg-decoder = "0.3"                               # JPEG decoding
+jpeg-encoder = "0.6.1"                             # JPEG encoding
+png = "0.17"                                       # PNG support
+once_cell = "1.21.3"                               # Lazy initialization
+img-parts = "0.4.0"                                # Image parts manipulation
+flate2 = "1.1.2"                                   # Compression and decompression for zTxt, iTxt

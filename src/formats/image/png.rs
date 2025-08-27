@@ -84,7 +84,10 @@ impl FileFormat for PngFileFormat {
 
     fn serialize(&self, data: &Content) -> Result<Vec<u8>> {
         if let Content::Image {
-            bytes, metadata, ..
+            bytes,
+            metadata,
+            format_extras,
+            ..
         } = data
         {
             let img_metadata = metadata
@@ -107,6 +110,9 @@ impl FileFormat for PngFileFormat {
             encoder.set_depth(png::BitDepth::Eight);
             encoder.set_compression(Compression::Default);
             encoder.set_filter(FilterType::NoFilter);
+
+            __serialize_text_chunks(&mut encoder, format_extras);
+
             encoder
                 .write_header()
                 .map_err(|e| anyhow::anyhow!("PNG header error: {}", e))?
@@ -206,7 +212,6 @@ fn __parse_exifdata(input: &[u8]) -> Option<EXIFData> {
     let png = Png::from_bytes(input.to_vec().into()).expect("Failed to parse PNG for EXIF");
     let exif_metadata = png.exif();
     if let Some(exif) = exif_metadata {
-        log_debug!("{:?}", exif.slice(0..16));
         let exif_data = crate::formats::image::decoders::exif::parse_exif(exif.to_vec().as_slice())
             .expect(format_error!("Failed to parse EXIF data"));
         return Some(exif_data);
@@ -225,4 +230,23 @@ fn __parse_text_chunks(input: &[u8]) -> HashMap<String, String> {
     let parsed_text_chunks = crate::formats::image::decoders::t_ext::parse_text_chunk(&png);
 
     parsed_text_chunks
+}
+
+fn __serialize_text_chunks(
+    encoder: &mut PngEncoder<'static, BufWriter<&mut Vec<u8>>>,
+    format_extras: &Option<ImageFormatExtras>,
+) {
+    let allow_serialize = __allow_metadata_parsing();
+    if !allow_serialize {
+        return;
+    }
+
+    if let Some(extras) = format_extras {
+        let text_chunks = &extras.png_text_chunk;
+        for (key, value) in text_chunks {
+            encoder
+                .add_text_chunk(key.clone(), value.clone())
+                .expect("Failed to add text chunk");
+        }
+    }
 }

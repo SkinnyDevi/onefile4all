@@ -2,40 +2,18 @@ use std::collections::HashMap;
 use std::io::Read;
 use std::str;
 
+use flate2::read::ZlibDecoder;
 use img_parts::png::Png;
 
 pub fn parse_t_ext_chunk(data: Vec<u8>) -> HashMap<String, String> {
     let mut result = HashMap::new();
-    let mut start = 0;
-
-    while start < data.len() {
-        // null separator (end of keyword)
-        if let Some(null_pos) = data[start..].iter().position(|&b| b == 0) {
-            let keyword_end = start + null_pos;
-            let keyword = &data[start..keyword_end];
-            let text_start = keyword_end + 1;
-
-            let next_entry = data[text_start..]
-                .iter()
-                .position(|&b| b == 0)
-                .map(|p| text_start + p)
-                .unwrap_or(data.len());
-
-            let text = &data[text_start..next_entry];
-
-            if let (Ok(k), Ok(v)) = (str::from_utf8(keyword), str::from_utf8(text)) {
-                result.insert(k.to_string(), v.to_string());
-            }
-
-            start = next_entry;
-            if start < data.len() && data[start] == 0 {
-                start += 1;
-            }
-        } else {
-            break;
+    if let Some(null_pos) = data.iter().position(|&b| b == 0) {
+        let keyword = &data[..null_pos];
+        let text = &data[null_pos + 1..];
+        if let (Ok(k), Ok(v)) = (str::from_utf8(keyword), str::from_utf8(text)) {
+            result.insert(k.to_string(), v.to_string());
         }
     }
-
     result
 }
 
@@ -50,8 +28,7 @@ pub fn parse_z_txt_chunk(data: Vec<u8>) -> HashMap<String, String> {
         if data.len() > null_pos + 2 && data[null_pos + 1] == 0 {
             let compressed_text = &data[null_pos + 2..];
 
-            // zlib crate needed for decompression
-            let mut decoder = compressed_text;
+            let mut decoder = ZlibDecoder::new(compressed_text);
             let mut decompressed = Vec::new();
             if decoder.read_to_end(&mut decompressed).is_ok() {
                 if let (Ok(k), Ok(v)) = (str::from_utf8(keyword), str::from_utf8(&decompressed)) {
@@ -101,8 +78,15 @@ pub fn parse_i_txt_chunk(data: Vec<u8>) -> HashMap<String, String> {
                         result.insert(k.to_string(), v.to_string());
                     }
                 } else {
-                    if let Ok(k) = std::str::from_utf8(keyword) {
-                        result.insert(k.to_string(), "[compressed text not supported]".to_string());
+                    let mut decoder = ZlibDecoder::new(text_bytes);
+                    let mut decompressed = Vec::new();
+                    if decoder.read_to_end(&mut decompressed).is_ok() {
+                        if let (Ok(k), Ok(v)) = (
+                            std::str::from_utf8(keyword),
+                            std::str::from_utf8(&decompressed),
+                        ) {
+                            result.insert(k.to_string(), v.to_string());
+                        }
                     }
                 }
             }

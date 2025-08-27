@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 mod decoders;
+mod encoders;
 pub mod jpeg;
 pub mod png;
 
