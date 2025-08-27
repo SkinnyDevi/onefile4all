@@ -35,7 +35,7 @@ impl FileFormat for YamlFileFormat {
 
     fn report(&self, input: &[u8], _options: ReportOptions) -> Result<()> {
         let content = self.parse(input).expect("Failed to parse YAML for report!");
-        let extras_opt = if let Content::Structured(_, attrs) = &content {
+        let _extras_opt = if let Content::Structured(_, attrs) = &content {
             attrs.clone()
         } else {
             None
@@ -52,19 +52,11 @@ impl FileFormat for YamlFileFormat {
         };
 
         println!("YAML Report:");
-        println!("- Input Size: {} bytes", input.len());
-
-        match extras_opt {
-            Some(extras) => {
-                if let Some(schema) = extras.schema {
-                    println!("- Schema: {}", schema);
-                } else {
-                    println!("- Schema: None");
-                }
-            }
-            None => (),
-        }
-
+        println!(
+            "- Input Size: {} bytes ({})",
+            input.len(),
+            crate::formats::byte_formatter::format_bytes(input.len() as u64)
+        );
         println!(
             "- Keys: {:?}",
             file_content.into_keys().collect::<Vec<_>>().len()

@@ -35,14 +35,13 @@ pub fn log(level: LogLevel, args: fmt::Arguments) {
     if is_quiet() {
         return;
     }
-    let ts = Local::now().format("%Y-%m-%d %H:%M:%S");
-    // Single write to avoid interleaving
+    let ts = Local::now().format("%Y-%m-%d %H:%M:%S.%3f");
     let mut out = io::stdout();
     let _ = writeln!(out, "[{}] [{}] {}", ts, level.as_str(), args);
 }
 
 pub fn format_log(level: LogLevel, args: fmt::Arguments) -> String {
-    let ts = Local::now().format("%Y-%m-%d %H:%M:%S");
+    let ts = Local::now().format("%Y-%m-%d %H:%M:%S.%3f");
     format!("[{}] [{}] {}", ts, level.as_str(), args)
 }
 

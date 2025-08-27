@@ -1,4 +1,5 @@
 use anyhow::Result;
+use img_parts::{ImageEXIF, png::Png};
 use png::{
     ColorType as PngColorType, Compression, Decoder as PngDecoder, Encoder as PngEncoder,
     FilterType,
@@ -10,12 +11,13 @@ use std::{
 
 use crate::{
     cli::{self, commands::report::ReportOptions},
+    format_error,
     formats::{
         base_format::FileFormat,
-        file_content::Content,
+        file_content::{Content, ImageFormatExtras},
         image::{EXIFData, Metadata},
     },
-    log_debug, log_error, log_info,
+    log_debug,
 };
 
 pub struct PngFileFormat;
@@ -65,12 +67,18 @@ impl FileFormat for PngFileFormat {
         metadata.insert("height".to_string(), info.height.to_string());
 
         let exifdata = __parse_exifdata(input);
+        let parsed_text_chunks = __parse_text_chunks(input);
 
         Ok(Content::Image {
             bytes: rgba_pixels,
             format: String::from(self.id()),
             metadata: Some(metadata),
             exifdata,
+            format_extras: Some(ImageFormatExtras {
+                color_profile: None,
+                icc_profile: None,
+                png_text_chunk: parsed_text_chunks,
+            }),
         })
     }
 
@@ -105,11 +113,6 @@ impl FileFormat for PngFileFormat {
                 .write_image_data(bytes)
                 .map_err(|e| anyhow::anyhow!("PNG write error: {}", e))?;
 
-            let cli_args = cli::commands::get_args()
-                .convert_options
-                .as_ref()
-                .expect("No arguments found to serialize PNG!");
-
             Ok(output)
         } else {
             anyhow::bail!("Invalid content for PNG")
@@ -143,56 +146,79 @@ impl FileFormat for PngFileFormat {
             .parse::<usize>()
             .map_err(|_| anyhow::anyhow!("Invalid height"))?;
 
+        let text_chunks = if let Content::Image { format_extras, .. } = &content {
+            if let Some(extras) = format_extras {
+                extras.png_text_chunk.clone()
+            } else {
+                HashMap::new()
+            }
+        } else {
+            HashMap::new()
+        };
+
         println!("PNG Report:");
-        println!("- Input Size: {} bytes", input.len());
+        println!(
+            "- Input Size: {} bytes ({})",
+            input.len(),
+            crate::formats::byte_formatter::format_bytes(input.len() as u64)
+        );
         println!("- Width: {} pixels", width);
         println!("- Height: {} pixels", height);
         println!("- Metadata: {:?}", metadata);
         println!("- EXIF Data: {:?}", exifdata);
+        println!("- Text Chunks: {:?}", text_chunks);
 
         Ok(())
     }
 }
 
-fn __parse_exifdata(input: &[u8]) -> Option<EXIFData> {
+fn __allow_metadata_parsing() -> bool {
     let cli_args = cli::commands::get_args();
     let convert_options = cli_args.convert_options.as_ref().or(None);
     let report_options = cli_args.report_options.as_ref().or(None);
 
     let mut proceed = false;
     if let Some(opts) = convert_options {
-        if opts.preserve_exif {
+        if opts.metadata {
             proceed = true;
         }
     }
 
     if let Some(opts) = report_options {
-        if opts.exif {
+        if opts.metadata {
             proceed = true;
         }
     }
 
-    if !proceed {
+    proceed
+}
+
+fn __parse_exifdata(input: &[u8]) -> Option<EXIFData> {
+    let allow_parse = __allow_metadata_parsing();
+    if !allow_parse {
         return None;
     }
 
-    let mut exifdata: EXIFData = EXIFData::new();
-    let exifreader = exif::Reader::new();
-    log_info!("Parsing EXIF data from PNG input");
-    match exifreader.read_raw(Vec::from(input)) {
-        Ok(reader) => {
-            log_debug!("EXIF reader created");
-            for field in reader.fields() {
-                let tag_name = field.tag.to_string();
-                let value = field.display_value().to_string();
-                exifdata.insert(tag_name, value);
-            }
-            return Some(exifdata);
-        }
-        Err(e) => {
-            log_error!("Failed to read EXIF data: {}", e);
-        }
+    let png = Png::from_bytes(input.to_vec().into()).expect("Failed to parse PNG for EXIF");
+    let exif_metadata = png.exif();
+    if let Some(exif) = exif_metadata {
+        log_debug!("{:?}", exif.slice(0..16));
+        let exif_data = crate::formats::image::decoders::exif::parse_exif(exif.to_vec().as_slice())
+            .expect(format_error!("Failed to parse EXIF data"));
+        return Some(exif_data);
     }
 
     None
+}
+
+fn __parse_text_chunks(input: &[u8]) -> HashMap<String, String> {
+    let allow_parse = __allow_metadata_parsing();
+    if !allow_parse {
+        return HashMap::new();
+    }
+
+    let png = Png::from_bytes(input.to_vec().into()).expect("Failed to parse PNG for text chunks");
+    let parsed_text_chunks = crate::formats::image::decoders::t_ext::parse_text_chunk(&png);
+
+    parsed_text_chunks
 }

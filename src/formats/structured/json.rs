@@ -1,6 +1,6 @@
 use crate::cli::commands::report::ReportOptions;
 use crate::formats::base_format::FileFormat;
-use crate::formats::file_content::{Content, FormatExtras, StructuredData};
+use crate::formats::file_content::{Content, StructuredData, StructuredFormatExtras};
 use anyhow::Result;
 
 #[derive(Clone, Copy)]
@@ -20,12 +20,15 @@ impl FileFormat for JsonFileFormat {
                 .map_err(|e| anyhow::anyhow!("Error parsing JSON array! ({})", e))?;
             Ok(Content::Structured(
                 StructuredData::Array(values),
-                Some(FormatExtras::new()),
+                Some(StructuredFormatExtras::new()),
             ))
         } else {
             let parsed_json: StructuredData = serde_json::from_slice(input)
                 .map_err(|e| anyhow::anyhow!("Malformed JSON! ({})", e))?;
-            Ok(Content::Structured(parsed_json, Some(FormatExtras::new())))
+            Ok(Content::Structured(
+                parsed_json,
+                Some(StructuredFormatExtras::new()),
+            ))
         }
     }
 
@@ -46,7 +49,11 @@ impl FileFormat for JsonFileFormat {
         };
 
         println!("JSON Report:");
-        println!("- Input Size: {} bytes", input.len());
+        println!(
+            "- Input Size: {} bytes ({})",
+            input.len(),
+            crate::formats::byte_formatter::format_bytes(input.len() as u64)
+        );
 
         match extras_opt {
             Some(extras) => {

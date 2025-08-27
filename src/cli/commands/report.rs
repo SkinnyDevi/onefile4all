@@ -6,6 +6,7 @@ pub struct ReportOptions {
     #[clap(short, long)]
     pub input: String,
 
+    // Report any metadata existing in file (EXIF, iTXt, ICC profiles, ...)
     #[clap(long, default_value = "false")]
-    pub exif: bool,
+    pub metadata: bool,
 }

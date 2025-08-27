@@ -14,6 +14,7 @@ pub struct ConvertOptions {
     #[clap(long, default_value = "85")]
     pub quality: u8,
 
-    #[clap(long("preserve-exif"), default_value = "false")]
-    pub preserve_exif: bool,
+    // Preserve any metadata existing in file (EXIF, iTXt, ICC profiles, ...)
+    #[clap(long, default_value = "false")]
+    pub metadata: bool,
 }

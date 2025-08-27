@@ -1,4 +1,6 @@
 use anyhow::Result;
+use img_parts::ImageEXIF;
+use img_parts::jpeg::Jpeg;
 use jpeg_decoder::{Decoder as JpegDecoder, PixelFormat as JpegPixelFormat};
 use jpeg_encoder::{ColorType, Encoder as JpegEncoder};
 use std::collections::HashMap;
@@ -8,7 +10,7 @@ use crate::cli::commands::report::ReportOptions;
 use crate::formats::base_format::FileFormat;
 use crate::formats::file_content::Content;
 use crate::formats::image::{EXIFData, Metadata};
-use crate::{cli, log_debug, log_error, log_info};
+use crate::{cli, format_error, log_info};
 
 pub struct JpegFileFormat;
 impl FileFormat for JpegFileFormat {
@@ -65,6 +67,7 @@ impl FileFormat for JpegFileFormat {
             format: String::from(self.id()),
             metadata: Some(metadata),
             exifdata,
+            format_extras: None,
         })
     }
 
@@ -137,7 +140,11 @@ impl FileFormat for JpegFileFormat {
             .map_err(|_| anyhow::anyhow!("Invalid height"))?;
 
         println!("JPEG Report:");
-        println!("- Input Size: {} bytes", input.len());
+        println!(
+            "- Input Size: {} bytes ({})",
+            input.len(),
+            crate::formats::byte_formatter::format_bytes(input.len() as u64)
+        );
         println!("- Width: {} pixels", width);
         println!("- Height: {} pixels", height);
         println!("- Metadata Data: {:?}", metadata);
@@ -147,9 +154,30 @@ impl FileFormat for JpegFileFormat {
     }
 }
 
+fn __allow_metadata_parsing() -> bool {
+    let cli_args = cli::commands::get_args();
+    let convert_options = cli_args.convert_options.as_ref().or(None);
+    let report_options = cli_args.report_options.as_ref().or(None);
+
+    let mut proceed = false;
+    if let Some(opts) = convert_options {
+        if opts.metadata {
+            proceed = true;
+        }
+    }
+
+    if let Some(opts) = report_options {
+        if opts.metadata {
+            proceed = true;
+        }
+    }
+
+    proceed
+}
+
 fn jpeg_quality_notify(
     cli_args: &cli::commands::convert::ConvertOptions,
-) -> Option<std::result::Result<Content, anyhow::Error>> {
+) -> Option<Result<Content>> {
     if cli_args.quality > 100 {
         return Some(Err(anyhow::anyhow!(
             "JPEG quality must be between 0 and 100, got {}!",
@@ -167,42 +195,17 @@ fn jpeg_quality_notify(
 }
 
 fn __parse_exifdata(input: &[u8]) -> Option<EXIFData> {
-    let cli_args = cli::commands::get_args();
-    let convert_options = cli_args.convert_options.as_ref().or(None);
-    let report_options = cli_args.report_options.as_ref().or(None);
-
-    let mut proceed = false;
-    if let Some(opts) = convert_options {
-        if opts.preserve_exif {
-            proceed = true;
-        }
-    }
-
-    if let Some(opts) = report_options {
-        if opts.exif {
-            proceed = true;
-        }
-    }
-
-    if !proceed {
+    let allow_parse = __allow_metadata_parsing();
+    if !allow_parse {
         return None;
     }
 
-    let mut exifdata: EXIFData = EXIFData::new();
-    let exifreader = exif::Reader::new();
-    match exifreader.read_raw(Vec::from(input)) {
-        Ok(reader) => {
-            log_debug!("EXIF reader created");
-            for field in reader.fields() {
-                let tag_name = field.tag.to_string();
-                let value = field.display_value().to_string();
-                exifdata.insert(tag_name, value);
-            }
-            return Some(exifdata);
-        }
-        Err(e) => {
-            log_error!("Failed to read EXIF data: {}", e);
-        }
+    let jpeg = Jpeg::from_bytes(input.to_vec().into()).expect("Failed to parse JPEG for EXIF");
+    let exif_metadata = jpeg.exif();
+    if let Some(exif) = exif_metadata {
+        let exif_data = crate::formats::image::decoders::exif::parse_exif(exif.to_vec().as_slice())
+            .expect(format_error!("Failed to parse EXIF data"));
+        return Some(exif_data);
     }
 
     None
