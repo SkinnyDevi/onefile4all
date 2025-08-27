@@ -123,9 +123,13 @@ impl FileFormat for JpegFileFormat {
         };
 
         let exifdata = if let Content::Image { exifdata, .. } = &content {
-            exifdata.as_ref()
+            if let Some(data) = exifdata {
+                data.to_owned().clone()
+            } else {
+                HashMap::new()
+            }
         } else {
-            None
+            HashMap::new()
         };
 
         let width = metadata
@@ -147,8 +151,8 @@ impl FileFormat for JpegFileFormat {
         );
         println!("- Width: {} pixels", width);
         println!("- Height: {} pixels", height);
-        println!("- Metadata Data: {:?}", metadata);
-        println!("- EXIF Data: {:?}", exifdata.or(None));
+        println!("- Metadata: {:?}", metadata);
+        println!("- EXIF Data: {:?}", exifdata);
 
         Ok(())
     }

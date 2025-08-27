@@ -129,12 +129,6 @@ impl FileFormat for PngFileFormat {
             anyhow::bail!("Invalid content for JPEG report!")
         };
 
-        let exifdata = if let Content::Image { exifdata, .. } = &content {
-            exifdata.as_ref()
-        } else {
-            None
-        };
-
         let width = metadata
             .get("width")
             .ok_or(anyhow::anyhow!("Missing width"))?
@@ -145,6 +139,16 @@ impl FileFormat for PngFileFormat {
             .ok_or(anyhow::anyhow!("Missing height"))?
             .parse::<usize>()
             .map_err(|_| anyhow::anyhow!("Invalid height"))?;
+
+        let exifdata = if let Content::Image { exifdata, .. } = &content {
+            if let Some(data) = exifdata {
+                data.to_owned().clone()
+            } else {
+                HashMap::new()
+            }
+        } else {
+            HashMap::new()
+        };
 
         let text_chunks = if let Content::Image { format_extras, .. } = &content {
             if let Some(extras) = format_extras {
