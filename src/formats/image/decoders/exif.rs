@@ -465,6 +465,7 @@ fn tag_name(tag: u16) -> String {
         0xC7B8 => "DepthUnits".to_string(),
         0xC7B9 => "DepthMeasureType".to_string(),
         0xC7BA => "EnhanceParams".to_string(),
+        0xF777 => "OffAConverted".to_string(),
         _ => format!("Tag_0x{:04X}", tag),
     }
 }
