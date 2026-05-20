@@ -17,7 +17,6 @@ use crate::{
         file_content::{Content, ImageFormatExtras},
         image::{EXIFData, Metadata},
     },
-    log_debug,
 };
 
 pub struct PngFileFormat;

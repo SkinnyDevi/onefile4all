@@ -8,6 +8,12 @@ use std::{
 use crate::{format_error, format_info};
 
 pub fn read_file(file_path: &str, quiet: bool) -> Vec<u8> {
+    let file =
+        File::open(file_path).expect(format_error!("File path does not exist or inaccessible"));
+    let mut reader = BufReader::new(file);
+    let mut bytes: Vec<u8> = Vec::new();
+    let mut buffer = [0u8; 8 * 1024];
+
     let pb = match std::fs::metadata(file_path) {
         Ok(meta) => {
             if !quiet && atty::is(Stream::Stdout) {
@@ -21,12 +27,6 @@ pub fn read_file(file_path: &str, quiet: bool) -> Vec<u8> {
         }
         Err(_) => ProgressBar::hidden(),
     };
-
-    let file =
-        File::open(file_path).expect(format_error!("File path does not exist or inaccessible!"));
-    let mut reader = BufReader::new(file);
-    let mut bytes: Vec<u8> = Vec::new();
-    let mut buffer = [0u8; 8 * 1024];
 
     loop {
         match reader.read(&mut buffer) {
@@ -44,6 +44,11 @@ pub fn read_file(file_path: &str, quiet: bool) -> Vec<u8> {
 }
 
 pub fn write_file(file_path: &str, content: Vec<u8>, quiet: bool) {
+    let file = File::create(file_path).expect(format_error!("Could not open to output file"));
+    let mut writer = BufWriter::new(file);
+    let mut written = 0usize;
+    let bytes = content.as_slice();
+
     let total = content.len() as u64;
     let pb = if !quiet && atty::is(Stream::Stdout) {
         let pb = ProgressBar::new(total);
@@ -53,11 +58,6 @@ pub fn write_file(file_path: &str, content: Vec<u8>, quiet: bool) {
     } else {
         ProgressBar::hidden()
     };
-
-    let file = File::create(file_path).expect(format_error!("Could not open to output file"));
-    let mut writer = BufWriter::new(file);
-    let mut written = 0usize;
-    let bytes = content.as_slice();
 
     while written < content.len() {
         match writer.write(&bytes[written..]) {
