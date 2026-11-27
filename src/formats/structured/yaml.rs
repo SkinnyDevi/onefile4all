@@ -1,4 +1,4 @@
-use crate::cli::commands::report::ReportOptions;
+use crate::cli::commands::report::clap_report_options::ReportOptions;
 use crate::formats::base_format::FileFormat;
 use crate::formats::file_content::{Content, StructuredData};
 use anyhow::Result;

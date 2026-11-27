@@ -1,34 +1,17 @@
 use anyhow::Result;
-use clap::{Parser, Subcommand};
+use clap::Parser;
 use once_cell::sync::OnceCell;
 
 use crate::{
-    cli::commands::{convert::ConvertOptions, report::ReportOptions},
+    cli::{
+        clap::OffaCliArgs,
+        commands::{
+            convert::clap_convert_options::ConvertOptions,
+            report::clap_report_options::ReportOptions,
+        },
+    },
     format_error,
 };
-
-pub mod convert;
-pub mod report;
-
-#[derive(Parser)]
-#[clap(
-    name = "offa",
-    about = "Universal format converter for most file types."
-)]
-pub struct Cli {
-    #[clap(subcommand)]
-    pub command: Commands,
-
-    /// Disable progress output flag
-    #[clap(short, long, global = true)]
-    pub quiet: bool,
-}
-
-#[derive(Subcommand)]
-pub enum Commands {
-    Convert(convert::ConvertOptions),
-    Report(report::ReportOptions),
-}
 
 #[derive(Clone, Debug)]
 pub struct CliArgs {
@@ -39,15 +22,15 @@ pub struct CliArgs {
 
 static CONVERTER_ARGS: OnceCell<CliArgs> = OnceCell::new();
 
-pub fn parse_cli_args() -> Result<Cli> {
-    let cli = Cli::parse();
+pub fn parse_cli_args() -> Result<OffaCliArgs> {
+    let cli = OffaCliArgs::parse();
     let args = CliArgs {
         convert_options: match &cli.command {
-            Commands::Convert(options) => Some(options.to_owned()),
+            crate::cli::clap::Commands::Convert(options) => Some(options.to_owned()),
             _ => None,
         },
         report_options: match &cli.command {
-            Commands::Report(options) => Some(options.to_owned()),
+            crate::cli::clap::Commands::Report(options) => Some(options.to_owned()),
             _ => None,
         },
         quiet: cli.quiet,

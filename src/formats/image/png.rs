@@ -10,7 +10,7 @@ use std::{
 };
 
 use crate::{
-    cli::{self, commands::report::ReportOptions},
+    cli::{self, commands::report::clap_report_options::ReportOptions},
     format_error,
     formats::{
         base_format::FileFormat,
@@ -182,7 +182,7 @@ impl FileFormat for PngFileFormat {
 }
 
 fn __allow_metadata_parsing() -> bool {
-    let cli_args = cli::commands::get_args();
+    let cli_args = cli::parser::get_args();
     let convert_options = cli_args.convert_options.as_ref().or(None);
     let report_options = cli_args.report_options.as_ref().or(None);
 

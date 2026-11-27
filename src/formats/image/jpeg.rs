@@ -6,7 +6,8 @@ use jpeg_encoder::{ColorType, Encoder as JpegEncoder};
 use std::collections::HashMap;
 use std::io::{BufWriter, Cursor};
 
-use crate::cli::commands::report::ReportOptions;
+use crate::cli::commands::convert::clap_convert_options::ConvertOptions;
+use crate::cli::commands::report::clap_report_options::ReportOptions;
 use crate::formats::base_format::FileFormat;
 use crate::formats::file_content::Content;
 use crate::formats::image::encoders::exif::exifdata_to_user_comment_bytes;
@@ -55,7 +56,7 @@ impl FileFormat for JpegFileFormat {
 
         let exifdata = __parse_exifdata(input);
 
-        let cli_args = cli::commands::get_args().convert_options.as_ref();
+        let cli_args = cli::parser::get_args().convert_options.as_ref();
 
         if let Some(ref args) = cli_args {
             if let Some(value) = jpeg_quality_notify(args) {
@@ -99,7 +100,7 @@ impl FileFormat for JpegFileFormat {
                 rgb_bytes.extend_from_slice(&chunk[0..3]);
             }
 
-            let cli_args = cli::commands::get_args()
+            let cli_args = cli::parser::get_args()
                 .convert_options
                 .as_ref()
                 .expect("No arguments found to serialize JPEG!");
@@ -182,7 +183,7 @@ impl FileFormat for JpegFileFormat {
 }
 
 fn __allow_metadata_parsing() -> bool {
-    let cli_args = cli::commands::get_args();
+    let cli_args = cli::parser::get_args();
     let convert_options = cli_args.convert_options.as_ref().or(None);
     let report_options = cli_args.report_options.as_ref().or(None);
 
@@ -202,9 +203,7 @@ fn __allow_metadata_parsing() -> bool {
     proceed
 }
 
-fn jpeg_quality_notify(
-    cli_args: &cli::commands::convert::ConvertOptions,
-) -> Option<Result<Content>> {
+fn jpeg_quality_notify(cli_args: &ConvertOptions) -> Option<Result<Content>> {
     if cli_args.quality > 100 {
         return Some(Err(anyhow::anyhow!(
             "JPEG quality must be between 0 and 100, got {}!",
