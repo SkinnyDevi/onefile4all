@@ -10,7 +10,7 @@ use std::{
 };
 
 use crate::{
-    cli::{self, commands::report::clap_report_options::ReportOptions},
+    cli::{clap::OffaCliArgs, commands::report::clap_report_options::ReportCommand},
     format_error,
     formats::{
         base_format::FileFormat,
@@ -65,8 +65,8 @@ impl FileFormat for PngFileFormat {
         metadata.insert("width".to_string(), info.width.to_string());
         metadata.insert("height".to_string(), info.height.to_string());
 
-        let exifdata = __parse_exifdata(input);
-        let parsed_text_chunks = __parse_text_chunks(input);
+        let exifdata = parse_exifdata(input);
+        let parsed_text_chunks = parse_text_chunks(input);
 
         Ok(Content::Image {
             bytes: rgba_pixels,
@@ -110,7 +110,7 @@ impl FileFormat for PngFileFormat {
             encoder.set_compression(Compression::Default);
             encoder.set_filter(FilterType::NoFilter);
 
-            __serialize_text_chunks(&mut encoder, format_extras);
+            serialize_text_chunks(&mut encoder, format_extras);
 
             encoder
                 .write_header()
@@ -124,7 +124,7 @@ impl FileFormat for PngFileFormat {
         }
     }
 
-    fn report(&self, input: &[u8], _options: ReportOptions) -> Result<()> {
+    fn report(&self, input: &[u8], _options: &ReportCommand) -> Result<()> {
         let content = self.parse(input).expect("Failed to parse PNG for report!");
         let metadata = if let Content::Image { metadata, .. } = &content {
             metadata
@@ -181,8 +181,7 @@ impl FileFormat for PngFileFormat {
     }
 }
 
-fn __allow_metadata_parsing() -> bool {
-    let cli_args = cli::parser::get_args();
+fn allow_metadata_parsing(cli_args: OffaCliArgs) -> bool {
     let convert_options = cli_args.convert_options.as_ref().or(None);
     let report_options = cli_args.report_options.as_ref().or(None);
 
@@ -202,8 +201,8 @@ fn __allow_metadata_parsing() -> bool {
     proceed
 }
 
-fn __parse_exifdata(input: &[u8]) -> Option<EXIFData> {
-    let allow_parse = __allow_metadata_parsing();
+fn parse_exifdata(input: &[u8], cli_args: OffaCliArgs) -> Option<EXIFData> {
+    let allow_parse = allow_metadata_parsing(cli_args);
     if !allow_parse {
         return None;
     }
@@ -219,8 +218,8 @@ fn __parse_exifdata(input: &[u8]) -> Option<EXIFData> {
     None
 }
 
-fn __parse_text_chunks(input: &[u8]) -> HashMap<String, String> {
-    let allow_parse = __allow_metadata_parsing();
+fn parse_text_chunks(input: &[u8], cli_args: OffaCliArgs) -> HashMap<String, String> {
+    let allow_parse = allow_metadata_parsing(cli_args);
     if !allow_parse {
         return HashMap::new();
     }
@@ -231,11 +230,12 @@ fn __parse_text_chunks(input: &[u8]) -> HashMap<String, String> {
     parsed_text_chunks
 }
 
-fn __serialize_text_chunks(
+fn serialize_text_chunks(
     encoder: &mut PngEncoder<'static, BufWriter<&mut Vec<u8>>>,
     format_extras: &Option<ImageFormatExtras>,
+    cli_args: OffaCliArgs,
 ) {
-    let allow_serialize = __allow_metadata_parsing();
+    let allow_serialize = allow_metadata_parsing(cli_args);
     if !allow_serialize {
         return;
     }

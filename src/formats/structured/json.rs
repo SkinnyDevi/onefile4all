@@ -1,4 +1,4 @@
-use crate::cli::commands::report::clap_report_options::ReportOptions;
+use crate::cli::commands::report::clap_report_options::ReportCommand;
 use crate::formats::base_format::FileFormat;
 use crate::formats::file_content::{Content, StructuredData, StructuredFormatExtras};
 use anyhow::Result;
@@ -40,7 +40,7 @@ impl FileFormat for JsonFileFormat {
         }
     }
 
-    fn report(&self, input: &[u8], _options: ReportOptions) -> Result<()> {
+    fn report(&self, input: &[u8], _options: &ReportCommand) -> Result<()> {
         let content = self.parse(input).expect("Failed to parse JSON for report!");
         let extras_opt = if let Content::Structured(_, attrs) = &content {
             attrs.clone()

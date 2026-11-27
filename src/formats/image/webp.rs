@@ -2,7 +2,7 @@ use std::io::Cursor;
 
 use image::ImageReader;
 
-use crate::cli::commands::report::clap_report_options::ReportOptions;
+use crate::cli::commands::report::clap_report_options::ReportCommand;
 use crate::formats::base_format::FileFormat;
 use crate::formats::file_content::{Content, ImageFormatExtras};
 use crate::formats::image::{EXIFData, Metadata};
@@ -30,11 +30,11 @@ impl FileFormat for WebpFileFormat {
         })
     }
 
-    fn serialize(&self, data: &Content) -> anyhow::Result<Vec<u8>> {
+    fn serialize(&self, _data: &Content) -> anyhow::Result<Vec<u8>> {
         todo!()
     }
 
-    fn report(&self, input: &[u8], options: ReportOptions) -> anyhow::Result<()> {
+    fn report(&self, _input: &[u8], _options: &ReportCommand) -> anyhow::Result<()> {
         todo!()
     }
 }

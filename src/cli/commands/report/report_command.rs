@@ -1,25 +1,32 @@
 use crate::{
-    cli::{self, commands::report::clap_report_options::ReportOptions},
+    cli::commands::{Command, report::clap_report_options::ReportCommand},
     format_error,
     formats::base_format::FileFormat,
-    io, log_info, registry,
+    io, log_info,
+    registry::{self, command::OffaCliArgs},
 };
 
-pub fn report_clap_command(options: ReportOptions) {
-    let cli = cli::parser::get_args();
-    let input = &options.input;
-    let in_format: &dyn FileFormat = registry::get_format(registry::get_file_extension(input));
+impl Command for ReportCommand {
+    fn execute(self: Box<Self>, ctx: OffaCliArgs) -> anyhow::Result<()> {
+        let input = self
+            .input
+            .to_str()
+            .expect(format_error!("Invalid input path entered"));
+        let in_format: &dyn FileFormat =
+            registry::format::get_format(registry::format::get_file_extension(input));
 
-    log_info!(
-        "Generating report for {} file",
-        in_format.id().to_uppercase()
-    );
+        log_info!(
+            "Generating report for {} file",
+            in_format.id().to_uppercase()
+        );
 
-    let input_bytes = io::read_file(&input, cli.quiet);
-    in_format
-        .report(&input_bytes, options.clone())
-        .expect(format_error!("Could not generate report"));
+        let input_bytes = io::read_file(&input, ctx.quiet);
+        in_format
+            .report(&input_bytes, self.as_ref())
+            .expect(format_error!("Could not generate report"));
 
-    println!();
-    log_info!("Report end.");
+        println!();
+        log_info!("Report end.");
+        Ok(())
+    }
 }

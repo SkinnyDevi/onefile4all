@@ -1,7 +1,7 @@
 use anyhow::Result;
 
 use crate::{
-    cli::commands::report::clap_report_options::ReportOptions, formats::file_content::Content,
+    cli::commands::report::clap_report_options::ReportCommand, formats::file_content::Content,
 };
 
 pub trait FileFormat: Send + Sync {
@@ -15,5 +15,5 @@ pub trait FileFormat: Send + Sync {
 
     fn parse(&self, input: &[u8]) -> Result<Content>;
     fn serialize(&self, data: &Content) -> Result<Vec<u8>>;
-    fn report(&self, input: &[u8], options: ReportOptions) -> Result<()>;
+    fn report(&self, input: &[u8], options: &ReportCommand) -> Result<()>;
 }

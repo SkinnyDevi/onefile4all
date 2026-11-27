@@ -6,8 +6,8 @@ use jpeg_encoder::{ColorType, Encoder as JpegEncoder};
 use std::collections::HashMap;
 use std::io::{BufWriter, Cursor};
 
-use crate::cli::commands::convert::clap_convert_options::ConvertOptions;
-use crate::cli::commands::report::clap_report_options::ReportOptions;
+use crate::cli::commands::convert::clap_convert_options::ConvertCommand;
+use crate::cli::commands::report::clap_report_options::ReportCommand;
 use crate::formats::base_format::FileFormat;
 use crate::formats::file_content::Content;
 use crate::formats::image::encoders::exif::exifdata_to_user_comment_bytes;
@@ -54,7 +54,7 @@ impl FileFormat for JpegFileFormat {
         metadata.insert("width".to_string(), info.width.to_string());
         metadata.insert("height".to_string(), info.height.to_string());
 
-        let exifdata = __parse_exifdata(input);
+        let exifdata = parse_exifdata(input);
 
         let cli_args = cli::parser::get_args().convert_options.as_ref();
 
@@ -111,7 +111,7 @@ impl FileFormat for JpegFileFormat {
                 .encode(&rgb_bytes, width as u16, height as u16, ColorType::Rgb)
                 .map_err(|e| anyhow::anyhow!("JPEG encode error: {:?}", e))?;
 
-            let exif_bytes = __serialize_exifdata(exifdata);
+            let exif_bytes = serialize_exifdata(exifdata);
 
             if let Some(exif_data) = exif_bytes {
                 let mut img = Jpeg::from_bytes(Bytes::from(image_bytes)).map_err(|e| {
@@ -136,7 +136,7 @@ impl FileFormat for JpegFileFormat {
         }
     }
 
-    fn report(&self, input: &[u8], _options: ReportOptions) -> Result<()> {
+    fn report(&self, input: &[u8], _options: &ReportCommand) -> Result<()> {
         let content = self.parse(input).expect("Failed to parse JPEG for report!");
         let metadata = if let Content::Image { metadata, .. } = &content {
             metadata
@@ -182,7 +182,7 @@ impl FileFormat for JpegFileFormat {
     }
 }
 
-fn __allow_metadata_parsing() -> bool {
+fn allow_metadata_parsing() -> bool {
     let cli_args = cli::parser::get_args();
     let convert_options = cli_args.convert_options.as_ref().or(None);
     let report_options = cli_args.report_options.as_ref().or(None);
@@ -203,7 +203,7 @@ fn __allow_metadata_parsing() -> bool {
     proceed
 }
 
-fn jpeg_quality_notify(cli_args: &ConvertOptions) -> Option<Result<Content>> {
+fn jpeg_quality_notify(cli_args: &ConvertCommand) -> Option<Result<Content>> {
     if cli_args.quality > 100 {
         return Some(Err(anyhow::anyhow!(
             "JPEG quality must be between 0 and 100, got {}!",
@@ -220,8 +220,8 @@ fn jpeg_quality_notify(cli_args: &ConvertOptions) -> Option<Result<Content>> {
     None
 }
 
-fn __parse_exifdata(input: &[u8]) -> Option<EXIFData> {
-    let allow_parse = __allow_metadata_parsing();
+fn parse_exifdata(input: &[u8]) -> Option<EXIFData> {
+    let allow_parse = allow_metadata_parsing();
     if !allow_parse {
         return None;
     }
@@ -237,8 +237,8 @@ fn __parse_exifdata(input: &[u8]) -> Option<EXIFData> {
     None
 }
 
-fn __serialize_exifdata(exif: &Option<EXIFData>) -> Option<Vec<u8>> {
-    let allow_serialize = __allow_metadata_parsing();
+fn serialize_exifdata(exif: &Option<EXIFData>) -> Option<Vec<u8>> {
+    let allow_serialize = allow_metadata_parsing();
     if !allow_serialize {
         return None;
     }
