@@ -1,21 +1,22 @@
+use std::path::PathBuf;
+
 use crate::{
-    cli::commands::{Command, convert::clap_convert_options::ConvertCommand},
-    format_error,
-    formats::base_format::FileFormat,
-    io, log_info,
-    registry::{self, command::OffaCliArgs},
+    commands::Command,
+    core::{context::ExecutionContext, formats::base_format::FileFormat, io},
+    format_error, log_info, registry,
 };
 
+pub struct ConvertCommand {
+    pub input: PathBuf,
+    pub output: PathBuf,
+    pub quality: u8,
+    pub metadata: bool,
+}
+
 impl Command for ConvertCommand {
-    fn execute(self: Box<Self>, ctx: OffaCliArgs) -> anyhow::Result<()> {
-        let input = self
-            .input
-            .to_str()
-            .expect(format_error!("Invalid input path entered"));
-        let output = self
-            .output
-            .to_str()
-            .expect(format_error!("Invalid output path entered"));
+    fn execute(self: Box<Self>, ctx: &ExecutionContext) -> anyhow::Result<()> {
+        let input = self.input;
+        let output = self.output;
 
         let in_format: &dyn FileFormat =
             registry::format::get_format(registry::format::get_file_extension(&input));

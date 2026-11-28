@@ -2,13 +2,6 @@ use std::path::PathBuf;
 
 use clap::Parser;
 
-pub struct ConvertCommand {
-    pub input: PathBuf,
-    pub output: PathBuf,
-    pub quality: u8,
-    pub metadata: bool,
-}
-
 #[derive(Parser, Clone, Debug)]
 pub struct ClapConvertOptions {
     /// Input file path

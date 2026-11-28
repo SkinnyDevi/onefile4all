@@ -1,3 +1,3 @@
 pub mod clap;
-pub mod command;
 pub mod format;
+pub mod subcommands;

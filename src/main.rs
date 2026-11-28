@@ -2,9 +2,8 @@ use anyhow::Result;
 use clap::Parser;
 
 mod cli;
-mod converters;
-mod formats;
-mod io;
+mod commands;
+mod core;
 mod registry;
 
 use crate::{cli::logger, registry::clap::ClapArgs};

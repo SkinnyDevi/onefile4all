@@ -3,11 +3,14 @@ use anyhow::Result;
 use serde_json::Value as JsonValue;
 use serde_yaml::Value as YamlValue;
 
-use crate::converters::base_converter::FileConverter;
-use crate::formats::base_format::FileFormat;
-use crate::formats::file_content::Content;
-use crate::formats::structured::json::JsonFileFormat;
-use crate::formats::structured::yaml::YamlFileFormat;
+use crate::core::{
+    converters::base_converter::FileConverter,
+    formats::{
+        base_format::FileFormat,
+        file_content::Content,
+        structured::{json::JsonFileFormat, yaml::YamlFileFormat},
+    },
+};
 
 fn yaml_to_json(yaml: &YamlValue) -> JsonValue {
     match yaml {

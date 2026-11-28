@@ -1,6 +1,8 @@
 use std::collections::HashMap;
 
-use crate::{
+use anyhow::{Result, anyhow};
+
+use crate::core::{
     converters::base_converter::FileConverter,
     formats::{
         base_format::FileFormat,
@@ -8,7 +10,6 @@ use crate::{
         image::{jpeg::JpegFileFormat, png::PngFileFormat},
     },
 };
-use anyhow::{Result, anyhow};
 
 pub struct JpegToPngFileConverter;
 impl FileConverter for JpegToPngFileConverter {

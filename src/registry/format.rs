@@ -1,18 +1,17 @@
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::PathBuf;
 
 use lazy_static::lazy_static;
 
-use crate::converters::base_converter::FileConverter;
-use crate::converters::jpeg_to_png::JpegToPngFileConverter;
+use crate::core::converters::base_converter::FileConverter;
+use crate::core::converters::jpeg_to_png::JpegToPngFileConverter;
+use crate::core::converters::json_to_yaml::JsonToYamlFileConverter;
+use crate::core::formats::base_format::FileFormat;
+use crate::core::formats::image::jpeg::JpegFileFormat;
+use crate::core::formats::image::png::PngFileFormat;
+use crate::core::formats::structured::json::JsonFileFormat;
+use crate::core::formats::structured::yaml::YamlFileFormat;
 use crate::format_error;
-use crate::formats::base_format::FileFormat;
-use crate::formats::image::jpeg::JpegFileFormat;
-use crate::formats::image::png::PngFileFormat;
-use crate::formats::structured::json::JsonFileFormat;
-use crate::formats::structured::yaml::YamlFileFormat;
-
-use crate::converters::json_to_yaml::JsonToYamlFileConverter;
 
 lazy_static! {
     static ref FORMAT_REGISTRY: HashMap<&'static str, &'static dyn FileFormat> = {
@@ -38,8 +37,8 @@ lazy_static! {
     ];
 }
 
-pub fn get_file_extension(file_path: &str) -> &str {
-    Path::new(file_path)
+pub fn get_file_extension(file_path: &PathBuf) -> &str {
+    file_path
         .extension()
         .and_then(|ext| ext.to_str())
         .expect(format_error!("File path has no extension!"))

@@ -3,11 +3,12 @@ use indicatif::{ProgressBar, ProgressStyle};
 use std::{
     fs::File,
     io::{BufReader, BufWriter, Read, Write},
+    path::PathBuf,
 };
 
 use crate::{format_error, format_info};
 
-pub fn read_file(file_path: &str, quiet: bool) -> Vec<u8> {
+pub fn read_file(file_path: &PathBuf, quiet: bool) -> Vec<u8> {
     let file =
         File::open(file_path).expect(format_error!("File path does not exist or inaccessible"));
     let mut reader = BufReader::new(file);
@@ -43,7 +44,7 @@ pub fn read_file(file_path: &str, quiet: bool) -> Vec<u8> {
     bytes
 }
 
-pub fn write_file(file_path: &str, content: Vec<u8>, quiet: bool) {
+pub fn write_file(file_path: &PathBuf, content: Vec<u8>, quiet: bool) {
     let file = File::create(file_path).expect(format_error!("Could not open to output file"));
     let mut writer = BufWriter::new(file);
     let mut written = 0usize;

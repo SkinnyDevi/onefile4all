@@ -2,10 +2,14 @@ use std::io::Cursor;
 
 use image::ImageReader;
 
-use crate::cli::commands::report::clap_report_options::ReportCommand;
-use crate::formats::base_format::FileFormat;
-use crate::formats::file_content::{Content, ImageFormatExtras};
-use crate::formats::image::{EXIFData, Metadata};
+use crate::{
+    cli::commands::report::clap_report_options::ReportCommand,
+    core::formats::{
+        base_format::FileFormat,
+        file_content::{Content, ImageFormatExtras},
+        image::{EXIFData, Metadata},
+    },
+};
 
 pub struct WebpFileFormat;
 impl FileFormat for WebpFileFormat {

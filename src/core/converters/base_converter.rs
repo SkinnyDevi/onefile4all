@@ -1,6 +1,6 @@
 use anyhow::Result;
 
-use crate::formats::file_content::Content;
+use crate::core::formats::file_content::Content;
 
 pub trait FileConverter: Send + Sync {
     fn source_id(&self) -> &'static str;

@@ -1,8 +1,6 @@
 use anyhow::Result;
 
-use crate::{
-    cli::commands::report::clap_report_options::ReportCommand, formats::file_content::Content,
-};
+use crate::core::formats::file_content::Content;
 
 pub trait FileFormat: Send + Sync {
     fn valid_formats(&self) -> Vec<&str>;

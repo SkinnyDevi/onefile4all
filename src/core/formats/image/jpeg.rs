@@ -6,12 +6,11 @@ use jpeg_encoder::{ColorType, Encoder as JpegEncoder};
 use std::collections::HashMap;
 use std::io::{BufWriter, Cursor};
 
-use crate::cli::commands::convert::clap_convert_options::ConvertCommand;
-use crate::cli::commands::report::clap_report_options::ReportCommand;
-use crate::formats::base_format::FileFormat;
-use crate::formats::file_content::Content;
-use crate::formats::image::encoders::exif::exifdata_to_user_comment_bytes;
-use crate::formats::image::{EXIFData, Metadata};
+use crate::core::formats::base_format::FileFormat;
+use crate::core::formats::byte_formatter;
+use crate::core::formats::file_content::Content;
+use crate::core::formats::image::{EXIFData, Metadata};
+use crate::core::formats::image::{decoders, encoders};
 use crate::{cli, format_error, log_info};
 
 pub struct JpegFileFormat;
@@ -55,8 +54,6 @@ impl FileFormat for JpegFileFormat {
         metadata.insert("height".to_string(), info.height.to_string());
 
         let exifdata = parse_exifdata(input);
-
-        let cli_args = cli::parser::get_args().convert_options.as_ref();
 
         if let Some(ref args) = cli_args {
             if let Some(value) = jpeg_quality_notify(args) {
@@ -171,7 +168,7 @@ impl FileFormat for JpegFileFormat {
         println!(
             "- Input Size: {} bytes ({})",
             input.len(),
-            crate::formats::byte_formatter::format_bytes(input.len() as u64)
+            byte_formatter::format_bytes(input.len() as u64)
         );
         println!("- Width: {} pixels", width);
         println!("- Height: {} pixels", height);
@@ -182,8 +179,7 @@ impl FileFormat for JpegFileFormat {
     }
 }
 
-fn allow_metadata_parsing() -> bool {
-    let cli_args = cli::parser::get_args();
+fn allow_metadata_parsing(cli_args: OffaCliArgs) -> bool {
     let convert_options = cli_args.convert_options.as_ref().or(None);
     let report_options = cli_args.report_options.as_ref().or(None);
 
@@ -203,19 +199,19 @@ fn allow_metadata_parsing() -> bool {
     proceed
 }
 
-fn jpeg_quality_notify(cli_args: &ConvertCommand) -> Option<Result<Content>> {
-    if cli_args.quality > 100 {
+fn jpeg_quality_notify(jpeg_quality: u8) -> Option<Result<Content>> {
+    if jpeg_quality > 100 {
         return Some(Err(anyhow::anyhow!(
             "JPEG quality must be between 0 and 100, got {}!",
-            cli_args.quality
+            jpeg_quality
         )));
-    } else if cli_args.quality < 1 {
+    } else if jpeg_quality < 1 {
         return Some(Err(anyhow::anyhow!(
             "JPEG quality must be between 0 and 100, got {}!",
-            cli_args.quality
+            jpeg_quality
         )));
-    } else if cli_args.quality != 85 {
-        log_info!("Using JPEG with quality {}", cli_args.quality);
+    } else if jpeg_quality != 85 {
+        log_info!("Using JPEG with quality {}", jpeg_quality);
     }
     None
 }
@@ -229,7 +225,7 @@ fn parse_exifdata(input: &[u8]) -> Option<EXIFData> {
     let jpeg = Jpeg::from_bytes(input.to_vec().into()).expect("Failed to parse JPEG for EXIF");
     let exif_metadata = jpeg.exif();
     if let Some(exif) = exif_metadata {
-        let exif_data = crate::formats::image::decoders::exif::parse_exif(exif.to_vec().as_slice())
+        let exif_data = decoders::exif::parse_exif(exif.to_vec().as_slice())
             .expect(format_error!("Failed to parse EXIF data"));
         return Some(exif_data);
     }
@@ -245,7 +241,7 @@ fn serialize_exifdata(exif: &Option<EXIFData>) -> Option<Vec<u8>> {
 
     if let Some(exif) = exif {
         if !exif.is_empty() {
-            return Some(exifdata_to_user_comment_bytes(exif));
+            return Some(encoders::exif::exifdata_to_user_comment_bytes(exif));
         }
     }
 

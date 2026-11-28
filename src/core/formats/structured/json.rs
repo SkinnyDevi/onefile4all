@@ -1,6 +1,7 @@
 use crate::cli::commands::report::clap_report_options::ReportCommand;
-use crate::formats::base_format::FileFormat;
-use crate::formats::file_content::{Content, StructuredData, StructuredFormatExtras};
+use crate::core::formats::base_format::FileFormat;
+use crate::core::formats::byte_formatter;
+use crate::core::formats::file_content::{Content, StructuredData, StructuredFormatExtras};
 use anyhow::Result;
 
 #[derive(Clone, Copy)]
@@ -52,7 +53,7 @@ impl FileFormat for JsonFileFormat {
         println!(
             "- Input Size: {} bytes ({})",
             input.len(),
-            crate::formats::byte_formatter::format_bytes(input.len() as u64)
+            byte_formatter::format_bytes(input.len() as u64)
         );
 
         match extras_opt {

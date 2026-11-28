@@ -1,7 +1,7 @@
 use anyhow::Result;
-use clap::Parser;
+use clap::{Parser, Subcommand};
 
-use crate::registry::command::{ClapCommands, OffaCliArgs};
+use crate::registry::subcommands::{convert::ClapConvertOptions, report::ClapReportOptions};
 
 #[derive(Parser)]
 #[clap(
@@ -13,6 +13,19 @@ pub struct ClapArgs {
     pub command: ClapCommands,
     /// Disable progress output flag
     #[clap(short, long, global = true)]
+    pub quiet: bool,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum ClapCommands {
+    Convert(ClapConvertOptions),
+    Report(ClapReportOptions),
+}
+
+#[derive(Clone, Debug)]
+pub struct OffaCliArgs {
+    pub convert_options: Option<ClapConvertOptions>,
+    pub report_options: Option<ClapReportOptions>,
     pub quiet: bool,
 }
 

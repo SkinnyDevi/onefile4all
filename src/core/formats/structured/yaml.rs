@@ -1,6 +1,11 @@
-use crate::cli::commands::report::clap_report_options::ReportCommand;
-use crate::formats::base_format::FileFormat;
-use crate::formats::file_content::{Content, StructuredData};
+use crate::{
+    cli::commands::report::clap_report_options::ReportCommand,
+    core::formats::{
+        base_format::FileFormat,
+        byte_formatter,
+        file_content::{Content, StructuredData},
+    },
+};
 use anyhow::Result;
 
 #[derive(Clone, Copy)]
@@ -55,7 +60,7 @@ impl FileFormat for YamlFileFormat {
         println!(
             "- Input Size: {} bytes ({})",
             input.len(),
-            crate::formats::byte_formatter::format_bytes(input.len() as u64)
+            byte_formatter::format_bytes(input.len() as u64)
         );
         println!(
             "- Keys: {:?}",

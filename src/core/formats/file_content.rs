@@ -1,8 +1,7 @@
 use serde_json::Value;
 use std::collections::HashMap;
 
-use crate::formats::image::EXIFData;
-use crate::formats::image::Metadata;
+use crate::core::formats::image::{EXIFData, Metadata};
 
 pub type StructuredData = Value;
 

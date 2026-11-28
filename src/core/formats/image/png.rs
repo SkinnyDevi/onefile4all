@@ -10,13 +10,14 @@ use std::{
 };
 
 use crate::{
-    cli::{clap::OffaCliArgs, commands::report::clap_report_options::ReportCommand},
-    format_error,
-    formats::{
+    cli::commands::report::clap_report_options::ReportCommand,
+    core::formats::{
         base_format::FileFormat,
+        byte_formatter,
         file_content::{Content, ImageFormatExtras},
-        image::{EXIFData, Metadata},
+        image::{EXIFData, Metadata, decoders},
     },
+    format_error,
 };
 
 pub struct PngFileFormat;
@@ -169,7 +170,7 @@ impl FileFormat for PngFileFormat {
         println!(
             "- Input Size: {} bytes ({})",
             input.len(),
-            crate::formats::byte_formatter::format_bytes(input.len() as u64)
+            byte_formatter::format_bytes(input.len() as u64)
         );
         println!("- Width: {} pixels", width);
         println!("- Height: {} pixels", height);
@@ -210,7 +211,7 @@ fn parse_exifdata(input: &[u8], cli_args: OffaCliArgs) -> Option<EXIFData> {
     let png = Png::from_bytes(input.to_vec().into()).expect("Failed to parse PNG for EXIF");
     let exif_metadata = png.exif();
     if let Some(exif) = exif_metadata {
-        let exif_data = crate::formats::image::decoders::exif::parse_exif(exif.to_vec().as_slice())
+        let exif_data = decoders::exif::parse_exif(exif.to_vec().as_slice())
             .expect(format_error!("Failed to parse EXIF data"));
         return Some(exif_data);
     }
@@ -225,7 +226,7 @@ fn parse_text_chunks(input: &[u8], cli_args: OffaCliArgs) -> HashMap<String, Str
     }
 
     let png = Png::from_bytes(input.to_vec().into()).expect("Failed to parse PNG for text chunks");
-    let parsed_text_chunks = crate::formats::image::decoders::t_ext::parse_text_chunk(&png);
+    let parsed_text_chunks = decoders::t_ext::parse_text_chunk(&png);
 
     parsed_text_chunks
 }

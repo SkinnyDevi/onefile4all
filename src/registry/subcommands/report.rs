@@ -2,11 +2,6 @@ use std::path::PathBuf;
 
 use clap::Parser;
 
-pub struct ReportCommand {
-    pub input: PathBuf,
-    pub metadata: bool,
-}
-
 #[derive(Parser, Clone, Debug)]
 pub struct ClapReportOptions {
     /// Input file path
