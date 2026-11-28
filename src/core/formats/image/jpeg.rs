@@ -6,22 +6,134 @@ use jpeg_encoder::{ColorType, Encoder as JpegEncoder};
 use std::collections::HashMap;
 use std::io::{BufWriter, Cursor};
 
-use crate::core::formats::base_format::FileFormat;
-use crate::core::formats::byte_formatter;
 use crate::core::formats::file_content::Content;
+use crate::core::formats::file_format::FileFormat;
+use crate::core::formats::image::base_format::{self, ImageFileFormat};
+use crate::core::formats::image::reporting::{ImageFileReport, ImageReportOutput};
 use crate::core::formats::image::{EXIFData, Metadata};
 use crate::core::formats::image::{decoders, encoders};
-use crate::{cli, format_error, log_info};
+use crate::core::formats::serial::{ImageDeserializer, ImageSerializer};
+use crate::{format_error, log_info};
 
-pub struct JpegFileFormat;
-impl FileFormat for JpegFileFormat {
-    fn valid_formats(&self) -> Vec<&str> {
-        let formats: Vec<&str> = vec!["jpg", "jpeg"];
-        formats
+static DEFAULT_QUALITY: u8 = 85;
+
+pub struct JpegImageFileFormat;
+
+fn jpeg_quality_notify(jpeg_quality: u8) -> Option<Result<Content>> {
+    if jpeg_quality > 100 {
+        return Some(Err(anyhow::anyhow!(
+            "JPEG quality must be between 0 and 100, got {}!",
+            jpeg_quality
+        )));
+    } else if jpeg_quality < 1 {
+        return Some(Err(anyhow::anyhow!(
+            "JPEG quality must be between 0 and 100, got {}!",
+            jpeg_quality
+        )));
+    } else if jpeg_quality != 85 {
+        log_info!("Using JPEG with quality {}", jpeg_quality);
+    }
+    None
+}
+
+fn deserialize_exifdata(input: &[u8]) -> Option<EXIFData> {
+    let jpeg = Jpeg::from_bytes(input.to_vec().into()).expect("Failed to parse JPEG for EXIF");
+    let exif_metadata = jpeg.exif();
+    if let Some(exif) = exif_metadata {
+        let exif_data = decoders::exif::parse_exif(exif.to_vec().as_slice())
+            .expect(format_error!("Failed to parse EXIF data"));
+        return Some(exif_data);
     }
 
-    fn parse(&self, input: &[u8]) -> Result<Content> {
-        let mut decoder = JpegDecoder::new(Cursor::new(input));
+    None
+}
+
+fn serialize_exifdata(exif: &Option<EXIFData>) -> Option<Vec<u8>> {
+    if let Some(exif) = exif {
+        if !exif.is_empty() {
+            return Some(encoders::exif::exifdata_to_user_comment_bytes(exif));
+        }
+    }
+
+    None
+}
+
+impl ImageSerializer for JpegImageFileFormat {
+    fn serialize(
+        &self,
+        data: &Content,
+        quality: Option<u8>,
+        preserve_metadata: Option<bool>,
+    ) -> Result<Vec<u8>> {
+        if let Content::Image {
+            bytes,
+            metadata,
+            exifdata,
+            ..
+        } = data
+        {
+            let quality = quality.unwrap_or(DEFAULT_QUALITY);
+            let preserve_metadata = preserve_metadata.unwrap_or(true);
+
+            let img_metadata = metadata
+                .as_ref()
+                .expect("JPEG serialize did not find metadata!");
+            let width = img_metadata
+                .get("width")
+                .ok_or(anyhow::anyhow!("Missing width"))?
+                .parse::<usize>()
+                .map_err(|_| anyhow::anyhow!("Invalid width"))?;
+            let height = img_metadata
+                .get("height")
+                .ok_or(anyhow::anyhow!("Missing height"))?
+                .parse::<usize>()
+                .map_err(|_| anyhow::anyhow!("Invalid height"))?;
+
+            let mut rgb_bytes = Vec::with_capacity(width * height * 3);
+            for chunk in bytes.chunks(4) {
+                rgb_bytes.extend_from_slice(&chunk[0..3]);
+            }
+
+            let mut image_bytes = Vec::new();
+            let encoder = JpegEncoder::new(&mut image_bytes, quality);
+            encoder
+                .encode(&rgb_bytes, width as u16, height as u16, ColorType::Rgb)
+                .map_err(|e| anyhow::anyhow!("JPEG encode error: {:?}", e))?;
+
+            if !preserve_metadata {
+                return Ok(image_bytes);
+            }
+
+            return match serialize_exifdata(exifdata) {
+                Some(exif_bytes) => {
+                    let mut img = Jpeg::from_bytes(Bytes::from(image_bytes)).map_err(|e| {
+                        anyhow::anyhow!("Failed to parse JPEG for EXIF insertion: {}", e)
+                    })?;
+
+                    let mut image_bytes_with_exif = Vec::new();
+                    {
+                        let mut buff = BufWriter::new(&mut image_bytes_with_exif);
+                        img.set_exif(Some(Bytes::from(exif_bytes)));
+                        img.encoder().write_to(&mut buff).map_err(|e| {
+                            anyhow::anyhow!("Failed to serialize JPEG with EXIF: {}", e)
+                        })?;
+                    }
+
+                    return Ok(image_bytes_with_exif);
+                }
+                None => Ok(image_bytes),
+            };
+        } else {
+            anyhow::bail!("Invalid content for JPEG")
+        }
+    }
+}
+
+impl ImageDeserializer for JpegImageFileFormat {
+    fn deserialize(&self, raw: &[u8], quality: Option<u8>) -> Result<Content> {
+        let quality = quality.unwrap_or(DEFAULT_QUALITY);
+
+        let mut decoder = JpegDecoder::new(Cursor::new(raw));
         let pixels = decoder
             .decode()
             .map_err(|e| anyhow::anyhow!("JPEG decode error! ({})", e))?;
@@ -53,12 +165,9 @@ impl FileFormat for JpegFileFormat {
         metadata.insert("width".to_string(), info.width.to_string());
         metadata.insert("height".to_string(), info.height.to_string());
 
-        let exifdata = parse_exifdata(input);
-
-        if let Some(ref args) = cli_args {
-            if let Some(value) = jpeg_quality_notify(args) {
-                return value;
-            }
+        let exifdata = deserialize_exifdata(raw);
+        if let Some(err) = jpeg_quality_notify(quality) {
+            return err;
         }
 
         Ok(Content::Image {
@@ -69,181 +178,52 @@ impl FileFormat for JpegFileFormat {
             format_extras: None,
         })
     }
+}
 
-    fn serialize(&self, data: &Content) -> Result<Vec<u8>> {
-        if let Content::Image {
-            bytes,
-            metadata,
-            exifdata,
-            ..
-        } = data
-        {
-            let img_metadata = metadata
-                .as_ref()
-                .expect("JPEG serialize did not find metadata!");
-            let width = img_metadata
-                .get("width")
-                .ok_or(anyhow::anyhow!("Missing width"))?
-                .parse::<usize>()
-                .map_err(|_| anyhow::anyhow!("Invalid width"))?;
-            let height = img_metadata
-                .get("height")
-                .ok_or(anyhow::anyhow!("Missing height"))?
-                .parse::<usize>()
-                .map_err(|_| anyhow::anyhow!("Invalid height"))?;
-
-            let mut rgb_bytes = Vec::with_capacity(width * height * 3);
-            for chunk in bytes.chunks(4) {
-                rgb_bytes.extend_from_slice(&chunk[0..3]);
-            }
-
-            let cli_args = cli::parser::get_args()
-                .convert_options
-                .as_ref()
-                .expect("No arguments found to serialize JPEG!");
-
-            let mut image_bytes = Vec::new();
-            let encoder = JpegEncoder::new(&mut image_bytes, cli_args.quality);
-            encoder
-                .encode(&rgb_bytes, width as u16, height as u16, ColorType::Rgb)
-                .map_err(|e| anyhow::anyhow!("JPEG encode error: {:?}", e))?;
-
-            let exif_bytes = serialize_exifdata(exifdata);
-
-            if let Some(exif_data) = exif_bytes {
-                let mut img = Jpeg::from_bytes(Bytes::from(image_bytes)).map_err(|e| {
-                    anyhow::anyhow!("Failed to parse JPEG for EXIF insertion: {}", e)
-                })?;
-
-                let mut output = Vec::new();
-                {
-                    let mut buff = BufWriter::new(&mut output);
-                    img.set_exif(Some(Bytes::from(exif_data)));
-                    img.encoder().write_to(&mut buff).map_err(|e| {
-                        anyhow::anyhow!("Failed to serialize JPEG with EXIF: {}", e)
-                    })?;
-                }
-
-                return Ok(output);
-            }
-
-            Ok(image_bytes)
-        } else {
-            anyhow::bail!("Invalid content for JPEG")
-        }
-    }
-
-    fn report(&self, input: &[u8], _options: &ReportCommand) -> Result<()> {
-        let content = self.parse(input).expect("Failed to parse JPEG for report!");
-        let metadata = if let Content::Image { metadata, .. } = &content {
-            metadata
-                .as_ref()
-                .expect("No metadata found in JPEG content!")
-        } else {
-            anyhow::bail!("Invalid content for JPEG report!")
-        };
-
-        let exifdata = if let Content::Image { exifdata, .. } = &content {
-            if let Some(data) = exifdata {
-                data.to_owned().clone()
-            } else {
-                HashMap::new()
-            }
-        } else {
-            HashMap::new()
+impl ImageFileReport for JpegImageFileFormat {
+    fn report(&self, input: &[u8]) -> Result<ImageReportOutput> {
+        let content = self
+            .deserialize(input, Some(DEFAULT_QUALITY))
+            .expect("Failed to parse JPEG for report!");
+        let (metadata, exifdata, extra_opts) = match content {
+            Content::Image {
+                metadata,
+                exifdata,
+                format_extras,
+                ..
+            } => (metadata, exifdata, format_extras),
+            _ => (None, None, None),
         };
 
         let width = metadata
             .get("width")
-            .ok_or(anyhow::anyhow!("Missing width"))?
+            .ok_or(anyhow::anyhow!("Missing height"))
             .parse::<usize>()
-            .map_err(|_| anyhow::anyhow!("Invalid width"))?;
+            .map_err(|_| anyhow::anyhow!("Invalid width"));
         let height = metadata
             .get("height")
-            .ok_or(anyhow::anyhow!("Missing height"))?
+            .ok_or(anyhow::anyhow!("Missing height"))
             .parse::<usize>()
-            .map_err(|_| anyhow::anyhow!("Invalid height"))?;
+            .map_err(|_| anyhow::anyhow!("Invalid height"));
 
-        println!("JPEG Report:");
-        println!(
-            "- Input Size: {} bytes ({})",
-            input.len(),
-            byte_formatter::format_bytes(input.len() as u64)
-        );
-        println!("- Width: {} pixels", width);
-        println!("- Height: {} pixels", height);
-        println!("- Metadata: {:?}", metadata);
-        println!("- EXIF Data: {:?}", exifdata);
-
-        Ok(())
+        Ok(ImageReportOutput {
+            format: self.id().to_owned(),
+            input_bytes: input.len(),
+            width,
+            height,
+            supports_exif: base_format::supports_exif(self),
+            metadata,
+            exifdata,
+            extras: extra_opts,
+        })
     }
 }
 
-fn allow_metadata_parsing(cli_args: OffaCliArgs) -> bool {
-    let convert_options = cli_args.convert_options.as_ref().or(None);
-    let report_options = cli_args.report_options.as_ref().or(None);
-
-    let mut proceed = false;
-    if let Some(opts) = convert_options {
-        if opts.metadata {
-            proceed = true;
-        }
+impl FileFormat for JpegImageFileFormat {
+    fn valid_formats(&self) -> Vec<&str> {
+        let formats: Vec<&str> = vec!["jpg", "jpeg"];
+        formats
     }
-
-    if let Some(opts) = report_options {
-        if opts.metadata {
-            proceed = true;
-        }
-    }
-
-    proceed
 }
 
-fn jpeg_quality_notify(jpeg_quality: u8) -> Option<Result<Content>> {
-    if jpeg_quality > 100 {
-        return Some(Err(anyhow::anyhow!(
-            "JPEG quality must be between 0 and 100, got {}!",
-            jpeg_quality
-        )));
-    } else if jpeg_quality < 1 {
-        return Some(Err(anyhow::anyhow!(
-            "JPEG quality must be between 0 and 100, got {}!",
-            jpeg_quality
-        )));
-    } else if jpeg_quality != 85 {
-        log_info!("Using JPEG with quality {}", jpeg_quality);
-    }
-    None
-}
-
-fn parse_exifdata(input: &[u8]) -> Option<EXIFData> {
-    let allow_parse = allow_metadata_parsing();
-    if !allow_parse {
-        return None;
-    }
-
-    let jpeg = Jpeg::from_bytes(input.to_vec().into()).expect("Failed to parse JPEG for EXIF");
-    let exif_metadata = jpeg.exif();
-    if let Some(exif) = exif_metadata {
-        let exif_data = decoders::exif::parse_exif(exif.to_vec().as_slice())
-            .expect(format_error!("Failed to parse EXIF data"));
-        return Some(exif_data);
-    }
-
-    None
-}
-
-fn serialize_exifdata(exif: &Option<EXIFData>) -> Option<Vec<u8>> {
-    let allow_serialize = allow_metadata_parsing();
-    if !allow_serialize {
-        return None;
-    }
-
-    if let Some(exif) = exif {
-        if !exif.is_empty() {
-            return Some(encoders::exif::exifdata_to_user_comment_bytes(exif));
-        }
-    }
-
-    None
-}
+impl ImageFileFormat for JpegImageFileFormat {}

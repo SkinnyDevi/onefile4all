@@ -5,50 +5,14 @@ use anyhow::{Result, anyhow};
 use crate::core::{
     converters::base_converter::FileConverter,
     formats::{
-        base_format::FileFormat,
         file_content::{Content, ImageFormatExtras},
-        image::{jpeg::JpegFileFormat, png::PngFileFormat},
+        image::{jpeg::JpegImageFileFormat, png::PngImageFileFormat},
     },
 };
 
-pub struct JpegToPngFileConverter;
-impl FileConverter for JpegToPngFileConverter {
-    fn source_id(&self) -> &'static str {
-        JpegFileFormat.id()
-    }
+pub struct JpegToPngImageFileConverter;
 
-    fn target_id(&self) -> &'static str {
-        PngFileFormat.id()
-    }
-
-    fn is_bidirectional(&self) -> bool {
-        true
-    }
-
-    fn convert(&self, input: &Content) -> Result<Content> {
-        match input {
-            Content::Image { .. } => {
-                return Ok(convert_exif_to_text_chunks(&input));
-            }
-            _ => Err(anyhow!(
-                "Invalid input: Expected Content::Image for JPEG to PNG conversion"
-            )),
-        }
-    }
-
-    fn reverse_convert(&self, input: &Content) -> Result<Content> {
-        match input {
-            Content::Image { .. } => {
-                return Ok(convert_text_chunks_to_exif(&input));
-            }
-            _ => Err(anyhow!(
-                "Invalid input: Expected Content::Image for PNG to JPEG conversion"
-            )),
-        }
-    }
-}
-
-pub fn convert_text_chunks_to_exif(content: &Content) -> Content {
+fn convert_text_chunks_to_exif(content: &Content) -> Content {
     match content {
         Content::Image { format_extras, .. } => {
             let mut new_content = content.clone();
@@ -79,7 +43,7 @@ pub fn convert_text_chunks_to_exif(content: &Content) -> Content {
     }
 }
 
-pub fn convert_exif_to_text_chunks(content: &Content) -> Content {
+fn convert_exif_to_text_chunks(content: &Content) -> Content {
     if let Content::Image { exifdata, .. } = content {
         let mut new_content = content.clone();
 
@@ -105,4 +69,40 @@ pub fn convert_exif_to_text_chunks(content: &Content) -> Content {
     }
 
     content.clone()
+}
+
+impl FileConverter for JpegToPngImageFileConverter {
+    fn source_id(&self) -> &'static str {
+        JpegImageFileFormat.id()
+    }
+
+    fn target_id(&self) -> &'static str {
+        PngImageFileFormat.id()
+    }
+
+    fn is_bidirectional(&self) -> bool {
+        true
+    }
+
+    fn convert(&self, input: &Content) -> Result<Content> {
+        match input {
+            Content::Image { .. } => {
+                return Ok(convert_exif_to_text_chunks(&input));
+            }
+            _ => Err(anyhow!(
+                "Invalid input: Expected Content::Image for JPEG to PNG conversion"
+            )),
+        }
+    }
+
+    fn reverse_convert(&self, input: &Content) -> Result<Content> {
+        match input {
+            Content::Image { .. } => {
+                return Ok(convert_text_chunks_to_exif(&input));
+            }
+            _ => Err(anyhow!(
+                "Invalid input: Expected Content::Image for PNG to JPEG conversion"
+            )),
+        }
+    }
 }

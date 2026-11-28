@@ -4,23 +4,18 @@ use std::path::PathBuf;
 use lazy_static::lazy_static;
 
 use crate::core::converters::base_converter::FileConverter;
-use crate::core::converters::jpeg_to_png::JpegToPngFileConverter;
+use crate::core::converters::jpeg_to_png::JpegToPngImageFileConverter;
 use crate::core::converters::json_to_yaml::JsonToYamlFileConverter;
-use crate::core::formats::base_format::FileFormat;
-use crate::core::formats::image::jpeg::JpegFileFormat;
-use crate::core::formats::image::png::PngFileFormat;
-use crate::core::formats::structured::json::JsonFileFormat;
-use crate::core::formats::structured::yaml::YamlFileFormat;
 use crate::format_error;
 
 lazy_static! {
     static ref FORMAT_REGISTRY: HashMap<&'static str, &'static dyn FileFormat> = {
         let mut registry = HashMap::new();
         let formats: Vec<&'static dyn FileFormat> = vec![
-            &JsonFileFormat as &dyn FileFormat,
-            &YamlFileFormat as &dyn FileFormat,
-            &JpegFileFormat as &dyn FileFormat,
-            &PngFileFormat as &dyn FileFormat,
+            &JsonStructuredFileFormat as &dyn FileFormat,
+            &YamlStructuredFileFormat as &dyn FileFormat,
+            &JpegImageFileFormat as &dyn FileFormat,
+            &PngImageFileFormat as &dyn FileFormat,
         ];
 
         for format in formats {
@@ -33,7 +28,7 @@ lazy_static! {
     };
     static ref CONVERTER_REGISTRY: Vec<&'static dyn FileConverter> = vec![
         &JsonToYamlFileConverter as &dyn FileConverter,
-        &JpegToPngFileConverter as &dyn FileConverter
+        &JpegToPngImageFileConverter as &dyn FileConverter
     ];
 }
 

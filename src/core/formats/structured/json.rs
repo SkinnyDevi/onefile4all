@@ -1,18 +1,30 @@
-use crate::cli::commands::report::clap_report_options::ReportCommand;
-use crate::core::formats::base_format::FileFormat;
-use crate::core::formats::byte_formatter;
-use crate::core::formats::file_content::{Content, StructuredData, StructuredFormatExtras};
 use anyhow::Result;
 
-#[derive(Clone, Copy)]
-pub struct JsonFileFormat;
-impl FileFormat for JsonFileFormat {
-    fn valid_formats(&self) -> Vec<&str> {
-        let formats: Vec<&str> = vec!["json"];
-        formats
-    }
+use crate::core::formats::{
+    file_content::{Content, StructuredData, StructuredFormatExtras},
+    file_format::FileFormat,
+    serial::{Deserializer, Serializer},
+    structured::{
+        base_format::StructuredFileFormat,
+        reporting::{StructuredFileReport, StructuredReportOutput},
+    },
+};
 
-    fn parse(&self, input: &[u8]) -> Result<Content> {
+#[derive(Clone, Copy)]
+pub struct JsonStructuredFileFormat;
+
+impl Serializer for JsonStructuredFileFormat {
+    fn serialize(&self, data: &Content) -> Result<Vec<u8>> {
+        match data {
+            Content::Structured(json, _attrs) => serde_json::to_vec(json)
+                .map_err(|e| anyhow::anyhow!("Could not serialize JSON! ({})", e)),
+            _ => anyhow::bail!("Unhandled data fallback in JSON serialization!"),
+        }
+    }
+}
+
+impl Deserializer for JsonStructuredFileFormat {
+    fn deserialize(&self, input: &[u8]) -> Result<Content> {
         let input_str = str::from_utf8(input)
             .map_err(|e| anyhow::anyhow!("Could not convert bytes to str! ({})", e))?;
 
@@ -32,41 +44,38 @@ impl FileFormat for JsonFileFormat {
             ))
         }
     }
+}
 
-    fn serialize(&self, data: &Content) -> Result<Vec<u8>> {
-        match data {
-            Content::Structured(json, _attrs) => serde_json::to_vec(json)
-                .map_err(|e| anyhow::anyhow!("Could not serialize JSON! ({})", e)),
-            _ => anyhow::bail!("Unhandled data fallback in JSON serialization!"),
-        }
-    }
-
-    fn report(&self, input: &[u8], _options: &ReportCommand) -> Result<()> {
-        let content = self.parse(input).expect("Failed to parse JSON for report!");
+impl StructuredFileReport for JsonStructuredFileFormat {
+    fn report(&self, input: &[u8]) -> Result<StructuredReportOutput> {
+        let content = self
+            .deserialize(input)
+            .expect("Failed to parse JSON for report!");
         let extras_opt = if let Content::Structured(_, attrs) = &content {
             attrs.clone()
         } else {
             None
         };
 
-        println!("JSON Report:");
-        println!(
-            "- Input Size: {} bytes ({})",
-            input.len(),
-            byte_formatter::format_bytes(input.len() as u64)
-        );
-
-        match extras_opt {
-            Some(extras) => {
-                if let Some(schema) = extras.schema {
-                    println!("- Schema: {}", schema);
-                } else {
-                    println!("- Schema: None");
-                }
-            }
-            None => (),
-        }
-
-        Ok(())
+        Ok(StructuredReportOutput {
+            format: self.id().to_owned(),
+            input_bytes: input.len(),
+            extras: extras_opt,
+        })
     }
 }
+
+impl FileFormat for JsonStructuredFileFormat {
+    fn valid_formats(&self) -> Vec<&str> {
+        let formats: Vec<&str> = vec!["json"];
+        formats
+    }
+
+    fn id(&self) -> &str {
+        self.valid_formats()
+            .first()
+            .expect("No main format found for File format!")
+    }
+}
+
+impl StructuredFileFormat for JsonStructuredFileFormat {}

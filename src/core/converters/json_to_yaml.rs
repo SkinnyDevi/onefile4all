@@ -6,11 +6,13 @@ use serde_yaml::Value as YamlValue;
 use crate::core::{
     converters::base_converter::FileConverter,
     formats::{
-        base_format::FileFormat,
         file_content::Content,
-        structured::{json::JsonFileFormat, yaml::YamlFileFormat},
+        structured::{json::JsonStructuredFileFormat, yaml::YamlStructuredFileFormat},
     },
 };
+
+#[derive(Clone, Copy)]
+pub struct JsonToYamlFileConverter;
 
 fn yaml_to_json(yaml: &YamlValue) -> JsonValue {
     match yaml {
@@ -43,15 +45,13 @@ fn yaml_to_json(yaml: &YamlValue) -> JsonValue {
     }
 }
 
-#[derive(Clone, Copy)]
-pub struct JsonToYamlFileConverter;
 impl FileConverter for JsonToYamlFileConverter {
     fn source_id(&self) -> &'static str {
-        JsonFileFormat.id()
+        JsonStructuredFileFormat.id()
     }
 
     fn target_id(&self) -> &'static str {
-        YamlFileFormat.id()
+        YamlStructuredFileFormat.id()
     }
 
     fn is_bidirectional(&self) -> bool {
@@ -61,7 +61,7 @@ impl FileConverter for JsonToYamlFileConverter {
     fn convert(&self, input: &Content) -> Result<Content> {
         match input {
             Content::Structured(_json, _attrs) => {
-                let json_raw = JsonFileFormat
+                let json_raw = JsonStructuredFileFormat
                     .serialize(input)
                     .map_err(|e| anyhow::anyhow!("Could not serialize JSON! ({})", e))?;
                 let json_str = &String::from_utf8(json_raw)
@@ -82,7 +82,7 @@ impl FileConverter for JsonToYamlFileConverter {
     fn reverse_convert(&self, input: &Content) -> Result<Content> {
         match input {
             Content::Structured(_json, _attrs) => {
-                let yaml_raw = YamlFileFormat
+                let yaml_raw = YamlStructuredFileFormat
                     .serialize(input)
                     .map_err(|e| anyhow::anyhow!("Could not serialize YAML! ({})", e))?;
                 let yaml_str = &String::from_utf8(yaml_raw)

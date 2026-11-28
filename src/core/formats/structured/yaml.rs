@@ -1,32 +1,19 @@
-use crate::{
-    cli::commands::report::clap_report_options::ReportCommand,
-    core::formats::{
-        base_format::FileFormat,
-        byte_formatter,
-        file_content::{Content, StructuredData},
-    },
-};
 use anyhow::Result;
 
+use crate::core::formats::{
+    file_content::{Content, StructuredData},
+    file_format::FileFormat,
+    serial::{Deserializer, Serializer},
+    structured::{
+        base_format::StructuredFileFormat,
+        reporting::{StructuredFileReport, StructuredReportOutput},
+    },
+};
+
 #[derive(Clone, Copy)]
-pub struct YamlFileFormat;
-impl FileFormat for YamlFileFormat {
-    fn valid_formats(&self) -> Vec<&str> {
-        let formats: Vec<&str> = vec!["yaml"];
-        formats
-    }
+pub struct YamlStructuredFileFormat;
 
-    fn parse(&self, input: &[u8]) -> Result<Content> {
-        let converted_str = str::from_utf8(input).expect("Could not convert bytes to str!");
-        let parsed_yaml: Result<StructuredData, serde_yaml::Error> =
-            serde_yaml::from_str(converted_str);
-
-        match parsed_yaml {
-            Ok(yaml) => Ok(Content::Structured(yaml, None)),
-            Err(e) => anyhow::bail!("Malformed YAML! ({})", e),
-        }
-    }
-
+impl Serializer for YamlStructuredFileFormat {
     fn serialize(&self, data: &Content) -> Result<Vec<u8>> {
         match data {
             Content::Structured(yaml, _attrs) => Ok(Vec::from(
@@ -37,36 +24,51 @@ impl FileFormat for YamlFileFormat {
             _ => anyhow::bail!("Unhandled data fallthrough in YAML serialization!"),
         }
     }
+}
 
-    fn report(&self, input: &[u8], _options: &ReportCommand) -> Result<()> {
-        let content = self.parse(input).expect("Failed to parse YAML for report!");
-        let _extras_opt = if let Content::Structured(_, attrs) = &content {
+impl Deserializer for YamlStructuredFileFormat {
+    fn deserialize(&self, input: &[u8]) -> Result<Content> {
+        let converted_str = str::from_utf8(input).expect("Could not convert bytes to str!");
+        let parsed_yaml: Result<StructuredData, serde_yaml::Error> =
+            serde_yaml::from_str(converted_str);
+
+        match parsed_yaml {
+            Ok(yaml) => Ok(Content::Structured(yaml, None)),
+            Err(e) => anyhow::bail!("Malformed YAML! ({})", e),
+        }
+    }
+}
+
+impl StructuredFileReport for YamlStructuredFileFormat {
+    fn report(&self, input: &[u8]) -> Result<StructuredReportOutput> {
+        let content = self
+            .deserialize(input)
+            .expect("Failed to parse YAML for report!");
+        let extras_opt = if let Content::Structured(_, attrs) = &content {
             attrs.clone()
         } else {
             None
         };
 
-        let file_content = if let Content::Structured(yaml, ..) = &content {
-            serde_yaml::to_value(yaml)
-                .expect("Failed to extract YAML content for report!")
-                .as_mapping()
-                .cloned()
-                .unwrap_or_default()
-        } else {
-            anyhow::bail!("Failed to extract YAML content for report!");
-        };
-
-        println!("YAML Report:");
-        println!(
-            "- Input Size: {} bytes ({})",
-            input.len(),
-            byte_formatter::format_bytes(input.len() as u64)
-        );
-        println!(
-            "- Keys: {:?}",
-            file_content.into_keys().collect::<Vec<_>>().len()
-        );
-
-        Ok(())
+        Ok(StructuredReportOutput {
+            format: self.id().to_owned(),
+            input_bytes: input.len(),
+            extras: extras_opt,
+        })
     }
 }
+
+impl FileFormat for YamlStructuredFileFormat {
+    fn valid_formats(&self) -> Vec<&str> {
+        let formats: Vec<&str> = vec!["yaml"];
+        formats
+    }
+
+    fn id(&self) -> &str {
+        self.valid_formats()
+            .first()
+            .expect("No main format found for File format!")
+    }
+}
+
+impl StructuredFileFormat for YamlStructuredFileFormat {}

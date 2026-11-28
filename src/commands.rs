@@ -1,9 +1,9 @@
 use anyhow::Result;
 
-use crate::core::context::ExecutionContext;
+mod context;
+mod convert_command;
+mod report_command;
 
-pub mod convert_command;
-pub mod report_command;
 pub trait Command {
-    fn execute(self: Box<Self>, ctx: &ExecutionContext) -> Result<()>;
+    fn execute(self: Box<Self>, ctx: &context::ExecutionContext) -> Result<()>;
 }

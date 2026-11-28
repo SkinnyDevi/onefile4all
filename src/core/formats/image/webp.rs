@@ -2,24 +2,33 @@ use std::io::Cursor;
 
 use image::ImageReader;
 
-use crate::{
-    cli::commands::report::clap_report_options::ReportCommand,
-    core::formats::{
-        base_format::FileFormat,
-        file_content::{Content, ImageFormatExtras},
-        image::{EXIFData, Metadata},
-    },
+use crate::core::formats::{
+    file_content::{Content, ImageFormatExtras},
+    file_format::FileFormat,
+    image::{EXIFData, Metadata, base_format::ImageFileFormat, reporting::ImageFileReport},
+    serial::{ImageDeserializer, ImageSerializer},
 };
 
-pub struct WebpFileFormat;
-impl FileFormat for WebpFileFormat {
-    fn valid_formats(&self) -> Vec<&str> {
-        let formats: Vec<&str> = vec!["webp"];
-        formats
-    }
+static DEFAULT_QUALITY: u8 = 85;
 
-    fn parse(&self, input: &[u8]) -> anyhow::Result<Content> {
-        let img = ImageReader::new(Cursor::new(input))
+pub struct WebpImageFileFormat;
+
+impl ImageSerializer for WebpImageFileFormat {
+    fn serialize(
+        &self,
+        data: &Content,
+        quality: Option<u8>,
+        preserve_metadata: Option<bool>,
+    ) -> anyhow::Result<Vec<u8>> {
+        todo!()
+    }
+}
+
+impl ImageDeserializer for WebpImageFileFormat {
+    fn deserialize(&self, raw: &[u8], quality: Option<u8>) -> anyhow::Result<Content> {
+        let quality = quality.unwrap_or(DEFAULT_QUALITY);
+
+        let img = ImageReader::new(Cursor::new(raw))
             .with_guessed_format()
             .expect("Could not start WebP image reader");
 
@@ -33,12 +42,19 @@ impl FileFormat for WebpFileFormat {
             format_extras: Some(ImageFormatExtras::new()),
         })
     }
+}
 
-    fn serialize(&self, _data: &Content) -> anyhow::Result<Vec<u8>> {
-        todo!()
-    }
-
-    fn report(&self, _input: &[u8], _options: &ReportCommand) -> anyhow::Result<()> {
+impl ImageFileReport for WebpImageFileFormat {
+    fn report(&self, input: &[u8]) -> anyhow::Result<super::reporting::ImageReportOutput> {
         todo!()
     }
 }
+
+impl FileFormat for WebpImageFileFormat {
+    fn valid_formats(&self) -> Vec<&str> {
+        let formats: Vec<&str> = vec!["webp"];
+        formats
+    }
+}
+
+impl ImageFileFormat for WebpImageFileFormat {}

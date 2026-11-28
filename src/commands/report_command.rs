@@ -1,17 +1,10 @@
-use std::path::PathBuf;
-
 use crate::{
-    commands::Command,
-    core::{context::ExecutionContext, formats::base_format::FileFormat, io},
+    commands::{Command, context::ExecutionContext},
+    core::{io, reporting::options::ReportOptions},
     format_error, log_info, registry,
 };
 
-pub struct ReportCommand {
-    pub input: PathBuf,
-    pub metadata: bool,
-}
-
-impl Command for ReportCommand {
+impl Command for ReportOptions {
     fn execute(self: Box<Self>, ctx: &ExecutionContext) -> anyhow::Result<()> {
         let input = self.input;
         let in_format: &dyn FileFormat =

@@ -10,25 +10,117 @@ use std::{
 };
 
 use crate::{
-    cli::commands::report::clap_report_options::ReportCommand,
     core::formats::{
-        base_format::FileFormat,
-        byte_formatter,
         file_content::{Content, ImageFormatExtras},
-        image::{EXIFData, Metadata, decoders},
+        file_format::FileFormat,
+        image::{
+            EXIFData, Metadata,
+            base_format::{self, ImageFileFormat},
+            decoders,
+            reporting::{ImageFileReport, ImageReportOutput},
+        },
+        serial::{ImageDeserializer, ImageSerializer},
     },
     format_error,
 };
 
-pub struct PngFileFormat;
-impl FileFormat for PngFileFormat {
-    fn valid_formats(&self) -> Vec<&str> {
-        let formats: Vec<&str> = vec!["png"];
-        formats
+static DEFAULT_QUALITY: u8 = 85;
+
+pub struct PngImageFileFormat;
+
+fn deserialize_exifdata(input: &[u8]) -> Option<EXIFData> {
+    let png = Png::from_bytes(input.to_vec().into()).expect("Failed to parse PNG for EXIF");
+    let exif_metadata = png.exif();
+    if let Some(exif) = exif_metadata {
+        let exif_data = decoders::exif::parse_exif(exif.to_vec().as_slice())
+            .expect(format_error!("Failed to parse EXIF data"));
+        return Some(exif_data);
     }
 
-    fn parse(&self, input: &[u8]) -> Result<Content> {
-        let decoder = PngDecoder::new(Cursor::new(input));
+    None
+}
+
+fn deserialize_text_chunks(input: &[u8]) -> HashMap<String, String> {
+    let png = Png::from_bytes(input.to_vec().into()).expect("Failed to parse PNG for text chunks");
+    let parsed_text_chunks = decoders::t_ext::parse_text_chunk(&png);
+
+    parsed_text_chunks
+}
+
+fn serialize_text_chunks(
+    encoder: &mut PngEncoder<'static, BufWriter<&mut Vec<u8>>>,
+    format_extras: &Option<ImageFormatExtras>,
+) {
+    if let Some(extras) = format_extras {
+        let text_chunks = &extras.png_text_chunk;
+        for (key, value) in text_chunks {
+            encoder
+                .add_text_chunk(key.clone(), value.clone())
+                .expect("Failed to add text chunk");
+        }
+    }
+}
+
+impl ImageSerializer for PngImageFileFormat {
+    fn serialize(
+        &self,
+        data: &Content,
+        quality: Option<u8>,
+        preserve_metadata: Option<bool>,
+    ) -> Result<Vec<u8>> {
+        if let Content::Image {
+            bytes,
+            metadata,
+            format_extras,
+            ..
+        } = data
+        {
+            let quality = quality.unwrap_or(DEFAULT_QUALITY);
+            let preserve_metadata = preserve_metadata.unwrap_or(true);
+
+            let img_metadata = metadata
+                .as_ref()
+                .expect("JPEG serialize did not find metadata!");
+            let width = img_metadata
+                .get("width")
+                .ok_or(anyhow::anyhow!("Missing width"))
+                .parse::<u32>()
+                .map_err(|_| anyhow::anyhow!("Invalid width"));
+            let height = img_metadata
+                .get("height")
+                .ok_or(anyhow::anyhow!("Missing height"))
+                .parse::<u32>()
+                .map_err(|_| anyhow::anyhow!("Invalid height"));
+
+            let mut output = Vec::new();
+            let mut encoder = PngEncoder::new(BufWriter::new(&mut output), width, height);
+            encoder.set_color(PngColorType::Rgba);
+            encoder.set_depth(png::BitDepth::Eight);
+            encoder.set_compression(Compression::Default);
+            encoder.set_filter(FilterType::NoFilter);
+
+            if preserve_metadata {
+                serialize_text_chunks(&mut encoder, format_extras);
+            }
+
+            encoder
+                .write_header()
+                .map_err(|e| anyhow::anyhow!("PNG header error: {}", e))?
+                .write_image_data(bytes)
+                .map_err(|e| anyhow::anyhow!("PNG write error: {}", e))?;
+
+            Ok(output)
+        } else {
+            anyhow::bail!("Invalid content for PNG")
+        }
+    }
+}
+
+impl ImageDeserializer for PngImageFileFormat {
+    fn deserialize(&self, raw: &[u8], quality: Option<u8>) -> Result<Content> {
+        let quality = quality.unwrap_or(DEFAULT_QUALITY);
+
+        let decoder = PngDecoder::new(Cursor::new(raw));
         let mut reader = decoder
             .read_info()
             .map_err(|e| anyhow::anyhow!("PNG decode error: {}", e))?;
@@ -66,8 +158,8 @@ impl FileFormat for PngFileFormat {
         metadata.insert("width".to_string(), info.width.to_string());
         metadata.insert("height".to_string(), info.height.to_string());
 
-        let exifdata = parse_exifdata(input);
-        let parsed_text_chunks = parse_text_chunks(input);
+        let exifdata = deserialize_exifdata(raw);
+        let parsed_text_chunks = deserialize_text_chunks(raw);
 
         Ok(Content::Image {
             bytes: rgba_pixels,
@@ -81,172 +173,50 @@ impl FileFormat for PngFileFormat {
             }),
         })
     }
+}
 
-    fn serialize(&self, data: &Content) -> Result<Vec<u8>> {
-        if let Content::Image {
-            bytes,
-            metadata,
-            format_extras,
-            ..
-        } = data
-        {
-            let img_metadata = metadata
-                .as_ref()
-                .expect("JPEG serialize did not find metadata!");
-            let width = img_metadata
-                .get("width")
-                .ok_or(anyhow::anyhow!("Missing width"))?
-                .parse::<u32>()
-                .map_err(|_| anyhow::anyhow!("Invalid width"))?;
-            let height = img_metadata
-                .get("height")
-                .ok_or(anyhow::anyhow!("Missing height"))?
-                .parse::<u32>()
-                .map_err(|_| anyhow::anyhow!("Invalid height"))?;
-
-            let mut output = Vec::new();
-            let mut encoder = PngEncoder::new(BufWriter::new(&mut output), width, height);
-            encoder.set_color(PngColorType::Rgba);
-            encoder.set_depth(png::BitDepth::Eight);
-            encoder.set_compression(Compression::Default);
-            encoder.set_filter(FilterType::NoFilter);
-
-            serialize_text_chunks(&mut encoder, format_extras);
-
-            encoder
-                .write_header()
-                .map_err(|e| anyhow::anyhow!("PNG header error: {}", e))?
-                .write_image_data(bytes)
-                .map_err(|e| anyhow::anyhow!("PNG write error: {}", e))?;
-
-            Ok(output)
-        } else {
-            anyhow::bail!("Invalid content for PNG")
-        }
-    }
-
-    fn report(&self, input: &[u8], _options: &ReportCommand) -> Result<()> {
-        let content = self.parse(input).expect("Failed to parse PNG for report!");
-        let metadata = if let Content::Image { metadata, .. } = &content {
-            metadata
-                .as_ref()
-                .expect("No metadata found in JPEG content!")
-        } else {
-            anyhow::bail!("Invalid content for JPEG report!")
+impl ImageFileReport for PngImageFileFormat {
+    fn report(&self, input: &[u8]) -> Result<ImageReportOutput> {
+        let content = self
+            .deserialize(input, Some(DEFAULT_QUALITY))
+            .expect("Failed to parse PNG for report!");
+        let (metadata, exifdata, extras_opts) = match content {
+            Content::Image {
+                metadata,
+                exifdata,
+                format_extras,
+                ..
+            } => (metadata, exifdata, format_extras),
+            _ => (None, None, None),
         };
 
         let width = metadata
             .get("width")
-            .ok_or(anyhow::anyhow!("Missing width"))?
-            .parse::<usize>()
-            .map_err(|_| anyhow::anyhow!("Invalid width"))?;
+            .ok_or(anyhow::anyhow!("Missing width"))
+            .parse::<usize>();
         let height = metadata
             .get("height")
             .ok_or(anyhow::anyhow!("Missing height"))?
-            .parse::<usize>()
-            .map_err(|_| anyhow::anyhow!("Invalid height"))?;
+            .parse::<usize>();
 
-        let exifdata = if let Content::Image { exifdata, .. } = &content {
-            if let Some(data) = exifdata {
-                data.to_owned().clone()
-            } else {
-                HashMap::new()
-            }
-        } else {
-            HashMap::new()
-        };
-
-        let text_chunks = if let Content::Image { format_extras, .. } = &content {
-            if let Some(extras) = format_extras {
-                extras.png_text_chunk.clone()
-            } else {
-                HashMap::new()
-            }
-        } else {
-            HashMap::new()
-        };
-
-        println!("PNG Report:");
-        println!(
-            "- Input Size: {} bytes ({})",
-            input.len(),
-            byte_formatter::format_bytes(input.len() as u64)
-        );
-        println!("- Width: {} pixels", width);
-        println!("- Height: {} pixels", height);
-        println!("- Metadata: {:?}", metadata);
-        println!("- EXIF Data: {:?}", exifdata);
-        println!("- Text Chunks: {:?}", text_chunks);
-
-        Ok(())
+        Ok(ImageReportOutput {
+            format: self.id().to_owned(),
+            input_bytes: input.len(),
+            width,
+            height,
+            supports_exif: base_format::supports_exif(self),
+            metadata,
+            exifdata,
+            extras: extras_opts,
+        })
     }
 }
 
-fn allow_metadata_parsing(cli_args: OffaCliArgs) -> bool {
-    let convert_options = cli_args.convert_options.as_ref().or(None);
-    let report_options = cli_args.report_options.as_ref().or(None);
-
-    let mut proceed = false;
-    if let Some(opts) = convert_options {
-        if opts.metadata {
-            proceed = true;
-        }
-    }
-
-    if let Some(opts) = report_options {
-        if opts.metadata {
-            proceed = true;
-        }
-    }
-
-    proceed
-}
-
-fn parse_exifdata(input: &[u8], cli_args: OffaCliArgs) -> Option<EXIFData> {
-    let allow_parse = allow_metadata_parsing(cli_args);
-    if !allow_parse {
-        return None;
-    }
-
-    let png = Png::from_bytes(input.to_vec().into()).expect("Failed to parse PNG for EXIF");
-    let exif_metadata = png.exif();
-    if let Some(exif) = exif_metadata {
-        let exif_data = decoders::exif::parse_exif(exif.to_vec().as_slice())
-            .expect(format_error!("Failed to parse EXIF data"));
-        return Some(exif_data);
-    }
-
-    None
-}
-
-fn parse_text_chunks(input: &[u8], cli_args: OffaCliArgs) -> HashMap<String, String> {
-    let allow_parse = allow_metadata_parsing(cli_args);
-    if !allow_parse {
-        return HashMap::new();
-    }
-
-    let png = Png::from_bytes(input.to_vec().into()).expect("Failed to parse PNG for text chunks");
-    let parsed_text_chunks = decoders::t_ext::parse_text_chunk(&png);
-
-    parsed_text_chunks
-}
-
-fn serialize_text_chunks(
-    encoder: &mut PngEncoder<'static, BufWriter<&mut Vec<u8>>>,
-    format_extras: &Option<ImageFormatExtras>,
-    cli_args: OffaCliArgs,
-) {
-    let allow_serialize = allow_metadata_parsing(cli_args);
-    if !allow_serialize {
-        return;
-    }
-
-    if let Some(extras) = format_extras {
-        let text_chunks = &extras.png_text_chunk;
-        for (key, value) in text_chunks {
-            encoder
-                .add_text_chunk(key.clone(), value.clone())
-                .expect("Failed to add text chunk");
-        }
+impl FileFormat for PngImageFileFormat {
+    fn valid_formats(&self) -> Vec<&str> {
+        let formats: Vec<&str> = vec!["png"];
+        formats
     }
 }
+
+impl ImageFileFormat for PngImageFileFormat {}
