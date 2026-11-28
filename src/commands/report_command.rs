@@ -1,8 +1,10 @@
 use crate::{
     commands::{Command, context::ExecutionContext},
-    core::{io, reporting::options::ReportOptions},
+    core::io,
     format_error, log_info, registry,
 };
+
+pub struct ReportOptions {}
 
 impl Command for ReportOptions {
     fn execute(self: Box<Self>, ctx: &ExecutionContext) -> anyhow::Result<()> {

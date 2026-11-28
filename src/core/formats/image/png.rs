@@ -213,9 +213,9 @@ impl ImageFileReport for PngImageFileFormat {
 }
 
 impl FileFormat for PngImageFileFormat {
-    fn valid_formats(&self) -> Vec<&str> {
+    fn valid_formats(&self) -> &'static [&'static str] {
         let formats: Vec<&str> = vec!["png"];
-        formats
+        &formats
     }
 }
 

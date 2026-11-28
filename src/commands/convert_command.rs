@@ -1,8 +1,17 @@
+use std::path::PathBuf;
+
 use crate::{
     commands::{Command, context::ExecutionContext},
-    core::{converters::options::ConvertOptions, io},
+    core::io,
     format_error, log_info, registry,
 };
+
+pub struct ConvertOptions {
+    pub input: PathBuf,
+    pub output: PathBuf,
+    pub quality: u8,
+    pub metadata: bool,
+}
 
 impl Command for ConvertOptions {
     fn execute(self: Box<Self>, ctx: &ExecutionContext) -> anyhow::Result<()> {

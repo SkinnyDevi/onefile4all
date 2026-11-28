@@ -4,7 +4,7 @@ use serde_json::Value as JsonValue;
 use serde_yaml::Value as YamlValue;
 
 use crate::core::{
-    converters::base_converter::FileConverter,
+    converters::base_converter::{FileConverter, ReverseConverter},
     formats::{
         file_content::Content,
         structured::{json::JsonStructuredFileFormat, yaml::YamlStructuredFileFormat},
@@ -54,10 +54,6 @@ impl FileConverter for JsonToYamlFileConverter {
         YamlStructuredFileFormat.id()
     }
 
-    fn is_bidirectional(&self) -> bool {
-        true
-    }
-
     fn convert(&self, input: &Content) -> Result<Content> {
         match input {
             Content::Structured(_json, _attrs) => {
@@ -78,7 +74,9 @@ impl FileConverter for JsonToYamlFileConverter {
             _ => anyhow::bail!("Input must be structured data for JSON to YAML conversion!"),
         }
     }
+}
 
+impl ReverseConverter for JsonToYamlFileConverter {
     fn reverse_convert(&self, input: &Content) -> Result<Content> {
         match input {
             Content::Structured(_json, _attrs) => {

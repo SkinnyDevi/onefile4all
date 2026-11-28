@@ -51,9 +51,9 @@ impl ImageFileReport for WebpImageFileFormat {
 }
 
 impl FileFormat for WebpImageFileFormat {
-    fn valid_formats(&self) -> Vec<&str> {
+    fn valid_formats(&self) -> &'static [&'static str] {
         let formats: Vec<&str> = vec!["webp"];
-        formats
+        &formats
     }
 }
 

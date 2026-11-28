@@ -220,9 +220,9 @@ impl ImageFileReport for JpegImageFileFormat {
 }
 
 impl FileFormat for JpegImageFileFormat {
-    fn valid_formats(&self) -> Vec<&str> {
+    fn valid_formats(&self) -> &'static [&'static str] {
         let formats: Vec<&str> = vec!["jpg", "jpeg"];
-        formats
+        &formats
     }
 }
 

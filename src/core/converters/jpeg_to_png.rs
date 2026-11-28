@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use anyhow::{Result, anyhow};
 
 use crate::core::{
-    converters::base_converter::FileConverter,
+    converters::base_converter::{FileConverter, ReverseConverter},
     formats::{
         file_content::{Content, ImageFormatExtras},
         image::{jpeg::JpegImageFileFormat, png::PngImageFileFormat},
@@ -80,10 +80,6 @@ impl FileConverter for JpegToPngImageFileConverter {
         PngImageFileFormat.id()
     }
 
-    fn is_bidirectional(&self) -> bool {
-        true
-    }
-
     fn convert(&self, input: &Content) -> Result<Content> {
         match input {
             Content::Image { .. } => {
@@ -94,7 +90,9 @@ impl FileConverter for JpegToPngImageFileConverter {
             )),
         }
     }
+}
 
+impl ReverseConverter for JpegImageFileFormat {
     fn reverse_convert(&self, input: &Content) -> Result<Content> {
         match input {
             Content::Image { .. } => {
