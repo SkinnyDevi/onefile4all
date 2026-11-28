@@ -8,6 +8,6 @@ pub trait FileConverter: Send + Sync {
     fn convert(&self, input: &Content) -> Result<Content>;
 }
 
-pub trait ReverseConverter {
+pub trait ReverseConverter: Send + Sync {
     fn reverse_convert(&self, input: &Content) -> Result<Content>;
 }

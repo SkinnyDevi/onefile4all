@@ -6,6 +6,7 @@ use crate::core::{
     converters::base_converter::{FileConverter, ReverseConverter},
     formats::{
         file_content::{Content, ImageFormatExtras},
+        file_format::FileFormat,
         image::{jpeg::JpegImageFileFormat, png::PngImageFileFormat},
     },
 };
@@ -92,7 +93,7 @@ impl FileConverter for JpegToPngImageFileConverter {
     }
 }
 
-impl ReverseConverter for JpegImageFileFormat {
+impl ReverseConverter for JpegToPngImageFileConverter {
     fn reverse_convert(&self, input: &Content) -> Result<Content> {
         match input {
             Content::Image { .. } => {

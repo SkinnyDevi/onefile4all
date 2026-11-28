@@ -3,7 +3,8 @@ use std::path::PathBuf;
 use crate::{
     commands::{Command, context::ExecutionContext},
     core::io,
-    format_error, log_info, registry,
+    format_error, log_info,
+    registry::{registered_converter::RegisteredConverter, registered_format::CodecOptions},
 };
 
 pub struct ConvertOptions {
@@ -18,10 +19,14 @@ impl Command for ConvertOptions {
         let input = self.input;
         let output = self.output;
 
-        let in_format: &dyn FileFormat =
-            registry::format::get_format(registry::format::get_file_extension(&input));
-        let out_format: &dyn FileFormat =
-            registry::format::get_format(registry::format::get_file_extension(&output));
+        let in_format = ctx
+            .registry
+            .get_format_for_path(input.as_path())
+            .expect("Format is invalid to search in registry");
+        let out_format = ctx
+            .registry
+            .get_format_for_path(output.as_path())
+            .expect("Format is invalid to search in registry");
 
         log_info!(
             "Starting conversion {} -> {}",
@@ -29,22 +34,30 @@ impl Command for ConvertOptions {
             out_format.id().to_uppercase()
         );
 
+        let opts = CodecOptions {
+            quality: Some(self.quality),
+            preserve_metadata: Some(self.metadata),
+        };
+
         let parsed_input = in_format
-            .parse(&io::read_file(&input, ctx.quiet))
+            .deserialize(&io::read_file(&input, ctx.quiet), &opts)
             .expect(format_error!("Could not parse file"));
-        let converter = registry::format::get_converter(in_format, out_format);
-        let converted_content =
-            match registry::format::is_reverse_conversion(in_format, out_format, converter) {
-                false => converter
-                    .convert(&parsed_input)
-                    .expect(format_error!("Conversion failed")),
-                true => converter
-                    .reverse_convert(&parsed_input)
-                    .expect(format_error!("Reverse conversion failed")),
-            };
+        let converter = ctx
+            .registry
+            .get_converter(in_format.id(), out_format.id())
+            .expect("Converter not found in registry");
+
+        let converted_content = match converter {
+            RegisteredConverter::Forward(file_converter) => converter
+                .convert(&parsed_input)
+                .expect(format_error!("Conversion failed")),
+            RegisteredConverter::Reverse(reverse_converter) => reverse_converter
+                .reverse_convert(&parsed_input)
+                .expect(format_error!("Reverse conversion failed")),
+        };
 
         let serialized_output = out_format
-            .serialize(&converted_content)
+            .serialize(&converted_content, &opts)
             .expect(format_error!("Could not serialize output"));
         io::write_file(&output, serialized_output, ctx.quiet);
 

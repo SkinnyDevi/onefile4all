@@ -7,6 +7,8 @@ use crate::core::{
     converters::base_converter::{FileConverter, ReverseConverter},
     formats::{
         file_content::Content,
+        file_format::FileFormat,
+        serial::Serializer,
         structured::{json::JsonStructuredFileFormat, yaml::YamlStructuredFileFormat},
     },
 };
@@ -62,7 +64,7 @@ impl FileConverter for JsonToYamlFileConverter {
                     .map_err(|e| anyhow::anyhow!("Could not serialize JSON! ({})", e))?;
                 let json_str = &String::from_utf8(json_raw)
                     .map_err(|e| anyhow::anyhow!("Could not convert raw JSON to str! ({})", e))?;
-                let yaml_value: YamlValue = serde_yaml::from_str(&json_str)
+                let yaml_value: YamlValue = serde_yaml::from_str(json_str)
                     .map_err(|e| anyhow::anyhow!("Could not parse JSON to YAML! ({})", e))?;
                 let yaml_str = serde_yaml::to_string(&yaml_value)
                     .map_err(|e| anyhow::anyhow!("Could not serialize YAML! ({})", e))?;
@@ -86,7 +88,7 @@ impl ReverseConverter for JsonToYamlFileConverter {
                 let yaml_str = &String::from_utf8(yaml_raw)
                     .map_err(|e| anyhow::anyhow!("Could not convert raw YAML to str! ({})", e))?;
 
-                let yaml_value: YamlValue = serde_yaml::from_str(&yaml_str)
+                let yaml_value: YamlValue = serde_yaml::from_str(yaml_str)
                     .map_err(|e| anyhow::anyhow!("Could not parse YAML! ({})", e))?;
 
                 let json_value = yaml_to_json(&yaml_value);

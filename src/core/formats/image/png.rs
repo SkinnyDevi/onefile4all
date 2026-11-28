@@ -65,7 +65,7 @@ impl ImageSerializer for PngImageFileFormat {
     fn serialize(
         &self,
         data: &Content,
-        quality: Option<u8>,
+        _quality: Option<u8>,
         preserve_metadata: Option<bool>,
     ) -> Result<Vec<u8>> {
         if let Content::Image {
@@ -75,7 +75,6 @@ impl ImageSerializer for PngImageFileFormat {
             ..
         } = data
         {
-            let quality = quality.unwrap_or(DEFAULT_QUALITY);
             let preserve_metadata = preserve_metadata.unwrap_or(true);
 
             let img_metadata = metadata
@@ -83,14 +82,14 @@ impl ImageSerializer for PngImageFileFormat {
                 .expect("JPEG serialize did not find metadata!");
             let width = img_metadata
                 .get("width")
-                .ok_or(anyhow::anyhow!("Missing width"))
+                .ok_or(anyhow::anyhow!("Missing width"))?
                 .parse::<u32>()
-                .map_err(|_| anyhow::anyhow!("Invalid width"));
+                .expect("Invalid width");
             let height = img_metadata
                 .get("height")
-                .ok_or(anyhow::anyhow!("Missing height"))
+                .ok_or(anyhow::anyhow!("Missing height"))?
                 .parse::<u32>()
-                .map_err(|_| anyhow::anyhow!("Invalid height"));
+                .expect("Invalid height");
 
             let mut output = Vec::new();
             let mut encoder = PngEncoder::new(BufWriter::new(&mut output), width, height);
@@ -117,9 +116,7 @@ impl ImageSerializer for PngImageFileFormat {
 }
 
 impl ImageDeserializer for PngImageFileFormat {
-    fn deserialize(&self, raw: &[u8], quality: Option<u8>) -> Result<Content> {
-        let quality = quality.unwrap_or(DEFAULT_QUALITY);
-
+    fn deserialize(&self, raw: &[u8], _quality: Option<u8>) -> Result<Content> {
         let decoder = PngDecoder::new(Cursor::new(raw));
         let mut reader = decoder
             .read_info()
@@ -190,14 +187,17 @@ impl ImageFileReport for PngImageFileFormat {
             _ => (None, None, None),
         };
 
-        let width = metadata
+        let size_data = metadata.clone().unwrap_or(Metadata::new());
+        let width = size_data
             .get("width")
-            .ok_or(anyhow::anyhow!("Missing width"))
-            .parse::<usize>();
-        let height = metadata
+            .ok_or(anyhow::anyhow!("Missing width"))?
+            .parse::<usize>()
+            .expect("Invalid width");
+        let height = size_data
             .get("height")
             .ok_or(anyhow::anyhow!("Missing height"))?
-            .parse::<usize>();
+            .parse::<usize>()
+            .expect("Invalid width");
 
         Ok(ImageReportOutput {
             format: self.id().to_owned(),
@@ -214,8 +214,7 @@ impl ImageFileReport for PngImageFileFormat {
 
 impl FileFormat for PngImageFileFormat {
     fn valid_formats(&self) -> &'static [&'static str] {
-        let formats: Vec<&str> = vec!["png"];
-        &formats
+        &["png"]
     }
 }
 

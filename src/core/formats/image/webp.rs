@@ -16,17 +16,19 @@ pub struct WebpImageFileFormat;
 impl ImageSerializer for WebpImageFileFormat {
     fn serialize(
         &self,
-        data: &Content,
+        _data: &Content,
         quality: Option<u8>,
         preserve_metadata: Option<bool>,
     ) -> anyhow::Result<Vec<u8>> {
+        let _quality = quality.unwrap_or(DEFAULT_QUALITY);
+        let _preserve_metadata = preserve_metadata.unwrap_or(true);
         todo!()
     }
 }
 
 impl ImageDeserializer for WebpImageFileFormat {
     fn deserialize(&self, raw: &[u8], quality: Option<u8>) -> anyhow::Result<Content> {
-        let quality = quality.unwrap_or(DEFAULT_QUALITY);
+        let _quality = quality.unwrap_or(DEFAULT_QUALITY);
 
         let img = ImageReader::new(Cursor::new(raw))
             .with_guessed_format()
@@ -45,15 +47,14 @@ impl ImageDeserializer for WebpImageFileFormat {
 }
 
 impl ImageFileReport for WebpImageFileFormat {
-    fn report(&self, input: &[u8]) -> anyhow::Result<super::reporting::ImageReportOutput> {
+    fn report(&self, _input: &[u8]) -> anyhow::Result<super::reporting::ImageReportOutput> {
         todo!()
     }
 }
 
 impl FileFormat for WebpImageFileFormat {
     fn valid_formats(&self) -> &'static [&'static str] {
-        let formats: Vec<&str> = vec!["webp"];
-        &formats
+        &["webp"]
     }
 }
 

@@ -67,8 +67,7 @@ impl StructuredFileReport for JsonStructuredFileFormat {
 
 impl FileFormat for JsonStructuredFileFormat {
     fn valid_formats(&self) -> &'static [&'static str] {
-        let formats: Vec<&str> = vec!["json"];
-        &formats
+        &["json"]
     }
 }
 

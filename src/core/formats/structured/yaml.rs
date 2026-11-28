@@ -60,8 +60,7 @@ impl StructuredFileReport for YamlStructuredFileFormat {
 
 impl FileFormat for YamlStructuredFileFormat {
     fn valid_formats(&self) -> &'static [&'static str] {
-        let formats: Vec<&str> = vec!["yaml"];
-        &formats
+        &["yaml", "yml"]
     }
 }
 

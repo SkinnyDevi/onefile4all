@@ -195,16 +195,17 @@ impl ImageFileReport for JpegImageFileFormat {
             _ => (None, None, None),
         };
 
-        let width = metadata
+        let size_data = metadata.clone().unwrap_or_default();
+        let width = size_data
             .get("width")
-            .ok_or(anyhow::anyhow!("Missing height"))
+            .ok_or(anyhow::anyhow!("Missing height"))?
             .parse::<usize>()
-            .map_err(|_| anyhow::anyhow!("Invalid width"));
-        let height = metadata
+            .expect("Invalid width");
+        let height = size_data
             .get("height")
-            .ok_or(anyhow::anyhow!("Missing height"))
+            .ok_or(anyhow::anyhow!("Missing height"))?
             .parse::<usize>()
-            .map_err(|_| anyhow::anyhow!("Invalid height"));
+            .expect("Invalid height");
 
         Ok(ImageReportOutput {
             format: self.id().to_owned(),
@@ -221,8 +222,7 @@ impl ImageFileReport for JpegImageFileFormat {
 
 impl FileFormat for JpegImageFileFormat {
     fn valid_formats(&self) -> &'static [&'static str] {
-        let formats: Vec<&str> = vec!["jpg", "jpeg"];
-        &formats
+        &["jpg", "jpeg"]
     }
 }
 

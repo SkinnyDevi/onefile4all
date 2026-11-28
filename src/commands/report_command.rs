@@ -1,16 +1,22 @@
+use std::path::PathBuf;
+
 use crate::{
     commands::{Command, context::ExecutionContext},
     core::io,
-    format_error, log_info, registry,
+    format_error, log_info,
 };
 
-pub struct ReportOptions {}
+pub struct ReportOptions {
+    pub input: PathBuf,
+}
 
 impl Command for ReportOptions {
     fn execute(self: Box<Self>, ctx: &ExecutionContext) -> anyhow::Result<()> {
         let input = self.input;
-        let in_format: &dyn FileFormat =
-            registry::format::get_format(registry::format::get_file_extension(&input));
+        let in_format = ctx
+            .registry
+            .get_format_for_path(input.as_path())
+            .expect("Format not found in registry");
 
         log_info!(
             "Generating report for {} file",
@@ -18,8 +24,8 @@ impl Command for ReportOptions {
         );
 
         let input_bytes = io::read_file(&input, ctx.quiet);
-        in_format
-            .report(&input_bytes, &self)
+        let _report_output = in_format
+            .report(&input_bytes)
             .expect(format_error!("Could not generate report"));
 
         println!();

@@ -13,8 +13,8 @@ where
 {
 }
 
-static SUPPORTED_EXIF_FORMAT: Vec<&str> = vec!["jpeg", "png"];
+static SUPPORTED_EXIF_FORMAT: &[&str] = &["json", "png"];
 
-pub fn supports_exif<T: ImageFileFormat>(format: T) -> bool {
+pub fn supports_exif(format: &impl ImageFileFormat) -> bool {
     return SUPPORTED_EXIF_FORMAT.contains(&format.id());
 }
