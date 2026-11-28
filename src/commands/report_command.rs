@@ -8,6 +8,7 @@ use crate::{
 
 pub struct ReportOptions {
     pub input: PathBuf,
+    pub metadata: bool,
 }
 
 impl Command for ReportOptions {

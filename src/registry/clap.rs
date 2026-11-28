@@ -1,4 +1,3 @@
-use anyhow::Result;
 use clap::{Parser, Subcommand};
 
 use crate::registry::subcommands::{convert::ClapConvertOptions, report::ClapReportOptions};
@@ -20,21 +19,4 @@ pub struct ClapArgs {
 pub enum ClapCommands {
     Convert(ClapConvertOptions),
     Report(ClapReportOptions),
-}
-
-#[derive(Clone, Debug)]
-pub struct OffaCliArgs {
-    pub convert_options: Option<ClapConvertOptions>,
-    pub report_options: Option<ClapReportOptions>,
-    pub quiet: bool,
-}
-
-pub fn parse_cli_args(_cli: ClapArgs) -> Result<OffaCliArgs> {
-    let args = OffaCliArgs {
-        convert_options: todo!(),
-        report_options: todo!(),
-        quiet: todo!(),
-    };
-
-    Ok(args)
 }

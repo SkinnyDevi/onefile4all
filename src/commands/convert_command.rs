@@ -1,5 +1,7 @@
 use std::path::PathBuf;
 
+use chrono::format::parse;
+
 use crate::{
     commands::{Command, context::ExecutionContext},
     core::io,
@@ -44,17 +46,12 @@ impl Command for ConvertOptions {
             .expect(format_error!("Could not parse file"));
         let converter = ctx
             .registry
-            .get_converter(in_format.id(), out_format.id())
+            .get_converter_from(in_format, out_format)
             .expect("Converter not found in registry");
 
-        let converted_content = match converter {
-            RegisteredConverter::Forward(file_converter) => converter
-                .convert(&parsed_input)
-                .expect(format_error!("Conversion failed")),
-            RegisteredConverter::Reverse(reverse_converter) => reverse_converter
-                .reverse_convert(&parsed_input)
-                .expect(format_error!("Reverse conversion failed")),
-        };
+        let converted_content = converter
+            .convert(&parsed_input)
+            .expect(format_error!("Conversion failed"));
 
         let serialized_output = out_format
             .serialize(&converted_content, &opts)

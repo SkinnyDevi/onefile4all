@@ -1,4 +1,3 @@
-use anyhow::Result;
 use clap::Parser;
 
 mod cli;
@@ -7,15 +6,17 @@ mod core;
 mod registry;
 
 use crate::{
-    cli::logger,
+    cli::{command::CommandRunner, logger},
+    commands::context::ExecutionContext,
     registry::{clap::ClapArgs, format::FormatRegistry},
 };
 
-fn main() -> Result<()> {
-    FormatRegistry::with_default();
+fn main() {
+    let app_registry = FormatRegistry::with_default();
     let cli = ClapArgs::parse();
-    let args = registry::clap::parse_cli_args(cli).expect("Could not parse cli args!");
-    logger::init(args.quiet);
+    let ctx = ExecutionContext::new(app_registry, cli.quiet);
 
-    Ok(())
+    logger::init(ctx.quiet);
+
+    CommandRunner::run(cli, ctx);
 }

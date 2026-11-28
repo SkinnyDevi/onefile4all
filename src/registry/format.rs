@@ -22,6 +22,7 @@ use crate::{
     registry::{registered_converter::RegisteredConverter, registered_format::RegisteredFormat},
 };
 
+#[derive(Clone)]
 pub struct FormatRegistry {
     pub formats: HashMap<String, RegisteredFormat>,
     pub converters: HashMap<(&'static str, &'static str), RegisteredConverter>,
@@ -86,7 +87,7 @@ impl FormatRegistry {
         self.get_format(ext)
     }
 
-    pub fn get_converter(
+    pub fn get_converter_from_id(
         &self,
         from_id: &'static str,
         to_id: &'static str,
@@ -94,6 +95,14 @@ impl FormatRegistry {
         self.converters
             .get(&(from_id, to_id))
             .ok_or_else(|| anyhow::anyhow!("No converter registered for '{from_id}' -> '{to_id}'"))
+    }
+
+    pub fn get_converter_from(
+        &self,
+        from: &RegisteredFormat,
+        to: &RegisteredFormat,
+    ) -> Result<&RegisteredConverter> {
+        self.get_converter_from_id(from.id(), to.id())
     }
 
     pub fn with_default() -> Self {
