@@ -1,12 +1,13 @@
 use anyhow::Result;
 
 use crate::core::formats::{
+    byte_formatter,
     file_content::{Content, StructuredData},
     file_format::FileFormat,
     serial::{Deserializer, Serializer},
     structured::{
         base_format::StructuredFileFormat,
-        reporting::{StructuredFileReport, StructuredReportOutput},
+        reporting::{StructuredFileReport, StructuredFileReportPrinter, StructuredReportOutput},
     },
 };
 
@@ -54,7 +55,35 @@ impl StructuredFileReport for YamlStructuredFileFormat {
             format: self.id().to_owned(),
             input_bytes: input.len(),
             extras: extras_opt,
+            content,
         })
+    }
+}
+
+impl StructuredFileReportPrinter for YamlStructuredFileFormat {
+    fn print_report(&self, report: &StructuredReportOutput) -> Result<()> {
+        let file_content = if let Content::Structured(yaml, ..) = &report.content {
+            serde_yaml::to_value(yaml)
+                .expect("Failed to extract YAML content for report!")
+                .as_mapping()
+                .cloned()
+                .unwrap_or_default()
+        } else {
+            anyhow::bail!("Failed to extract YAML content for report!");
+        };
+
+        println!("YAML Report:");
+        println!(
+            "- Input Size: {} bytes ({})",
+            report.input_bytes,
+            byte_formatter::format_bytes(report.input_bytes)
+        );
+        println!(
+            "- Keys: {:?}",
+            file_content.into_keys().collect::<Vec<_>>().len()
+        );
+
+        Ok(())
     }
 }
 

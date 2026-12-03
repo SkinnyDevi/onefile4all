@@ -1,6 +1,6 @@
 use crate::core::formats::{
     file_format::FileFormat,
-    image::reporting::ImageFileReport,
+    image::reporting::{ImageFileReport, ImageFileReportPrinter},
     serial::{ImageDeserializer, ImageSerializer},
 };
 
@@ -8,7 +8,7 @@ pub trait ImageFileFormat
 where
     Self: Send + Sync,
     Self: ImageSerializer + ImageDeserializer,
-    Self: ImageFileReport,
+    Self: ImageFileReport + ImageFileReportPrinter,
     Self: FileFormat,
 {
 }

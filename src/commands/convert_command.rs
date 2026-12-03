@@ -1,7 +1,5 @@
 use std::path::PathBuf;
 
-use chrono::format::parse;
-
 use crate::{
     commands::{Command, context::ExecutionContext},
     core::io,
@@ -17,9 +15,9 @@ pub struct ConvertOptions {
 }
 
 impl Command for ConvertOptions {
-    fn execute(self: Box<Self>, ctx: &ExecutionContext) -> anyhow::Result<()> {
-        let input = self.input;
-        let output = self.output;
+    fn execute(&self, ctx: &ExecutionContext) -> anyhow::Result<()> {
+        let input = &self.input;
+        let output = &self.output;
 
         let in_format = ctx
             .registry

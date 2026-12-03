@@ -6,10 +6,13 @@ use jpeg_encoder::{ColorType, Encoder as JpegEncoder};
 use std::collections::HashMap;
 use std::io::{BufWriter, Cursor};
 
+use crate::core::formats::byte_formatter;
 use crate::core::formats::file_content::Content;
 use crate::core::formats::file_format::FileFormat;
 use crate::core::formats::image::base_format::{self, ImageFileFormat};
-use crate::core::formats::image::reporting::{ImageFileReport, ImageReportOutput};
+use crate::core::formats::image::reporting::{
+    ImageFileReport, ImageFileReportPrinter, ImageReportOutput,
+};
 use crate::core::formats::image::{EXIFData, Metadata};
 use crate::core::formats::image::{decoders, encoders};
 use crate::core::formats::serial::{ImageDeserializer, ImageSerializer};
@@ -185,7 +188,7 @@ impl ImageFileReport for JpegImageFileFormat {
         let content = self
             .deserialize(input, Some(DEFAULT_QUALITY))
             .expect("Failed to parse JPEG for report!");
-        let (metadata, exifdata, extra_opts) = match content {
+        let (metadata, exifdata, extra_opts) = match content.clone() {
             Content::Image {
                 metadata,
                 exifdata,
@@ -208,6 +211,7 @@ impl ImageFileReport for JpegImageFileFormat {
             .expect("Invalid height");
 
         Ok(ImageReportOutput {
+            content,
             format: self.id().to_owned(),
             input_bytes: input.len(),
             width,
@@ -217,6 +221,23 @@ impl ImageFileReport for JpegImageFileFormat {
             exifdata,
             extras: extra_opts,
         })
+    }
+}
+
+impl ImageFileReportPrinter for JpegImageFileFormat {
+    fn print_report(&self, report: &ImageReportOutput) -> Result<()> {
+        println!("JPEG Report:");
+        println!(
+            "- Input Size: {} bytes ({})",
+            report.input_bytes,
+            byte_formatter::format_bytes(report.input_bytes)
+        );
+        println!("- Width: {} pixels", report.width);
+        println!("- Height: {} pixels", report.height);
+        println!("- Metadata: {:?}", report.metadata);
+        println!("- EXIF Data: {:?}", report.exifdata);
+
+        Ok(())
     }
 }
 

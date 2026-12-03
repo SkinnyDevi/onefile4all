@@ -11,13 +11,14 @@ use std::{
 
 use crate::{
     core::formats::{
+        byte_formatter,
         file_content::{Content, ImageFormatExtras},
         file_format::FileFormat,
         image::{
             EXIFData, Metadata,
             base_format::{self, ImageFileFormat},
             decoders,
-            reporting::{ImageFileReport, ImageReportOutput},
+            reporting::{ImageFileReport, ImageFileReportPrinter, ImageReportOutput},
         },
         serial::{ImageDeserializer, ImageSerializer},
     },
@@ -177,7 +178,7 @@ impl ImageFileReport for PngImageFileFormat {
         let content = self
             .deserialize(input, Some(DEFAULT_QUALITY))
             .expect("Failed to parse PNG for report!");
-        let (metadata, exifdata, extras_opts) = match content {
+        let (metadata, exifdata, extras_opts) = match content.clone() {
             Content::Image {
                 metadata,
                 exifdata,
@@ -200,6 +201,7 @@ impl ImageFileReport for PngImageFileFormat {
             .expect("Invalid width");
 
         Ok(ImageReportOutput {
+            content,
             format: self.id().to_owned(),
             input_bytes: input.len(),
             width,
@@ -209,6 +211,30 @@ impl ImageFileReport for PngImageFileFormat {
             exifdata,
             extras: extras_opts,
         })
+    }
+}
+
+impl ImageFileReportPrinter for PngImageFileFormat {
+    fn print_report(&self, report: &ImageReportOutput) -> Result<()> {
+        let text_chunk = if let Some(extras) = report.extras.clone() {
+            extras.png_text_chunk
+        } else {
+            HashMap::new()
+        };
+
+        println!("PNG Report:");
+        println!(
+            "- Input Size: {} bytes ({})",
+            report.input_bytes,
+            byte_formatter::format_bytes(report.input_bytes)
+        );
+        println!("- Width: {} pixels", report.width);
+        println!("- Height: {} pixels", report.height);
+        println!("- Metadata: {:?}", report.metadata);
+        println!("- EXIF Data: {:?}", report.exifdata);
+        println!("- Text Chunks: {:?}", text_chunk);
+
+        Ok(())
     }
 }
 

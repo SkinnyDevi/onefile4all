@@ -59,4 +59,18 @@ impl RegisteredFormat {
             }
         }
     }
+
+    pub fn print_report(&self, report: &ReportOutput) -> Result<()> {
+        match (self, report) {
+            (
+                Self::Structured(structured_file_format),
+                ReportOutput::Structured(structured_report_output),
+            ) => structured_file_format.print_report(structured_report_output),
+            (
+                RegisteredFormat::Image(image_file_format),
+                ReportOutput::Image(image_report_output),
+            ) => image_file_format.print_report(image_report_output),
+            _ => anyhow::bail!("Mismatched format and output type for {}", self.id()),
+        }
+    }
 }

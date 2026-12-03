@@ -5,7 +5,11 @@ use image::ImageReader;
 use crate::core::formats::{
     file_content::{Content, ImageFormatExtras},
     file_format::FileFormat,
-    image::{EXIFData, Metadata, base_format::ImageFileFormat, reporting::ImageFileReport},
+    image::{
+        EXIFData, Metadata,
+        base_format::ImageFileFormat,
+        reporting::{ImageFileReport, ImageFileReportPrinter},
+    },
     serial::{ImageDeserializer, ImageSerializer},
 };
 
@@ -48,6 +52,12 @@ impl ImageDeserializer for WebpImageFileFormat {
 
 impl ImageFileReport for WebpImageFileFormat {
     fn report(&self, _input: &[u8]) -> anyhow::Result<super::reporting::ImageReportOutput> {
+        todo!()
+    }
+}
+
+impl ImageFileReportPrinter for WebpImageFileFormat {
+    fn print_report(&self, report: &super::reporting::ImageReportOutput) -> anyhow::Result<()> {
         todo!()
     }
 }

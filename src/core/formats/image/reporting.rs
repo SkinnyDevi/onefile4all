@@ -1,11 +1,12 @@
 use anyhow::Result;
 
 use crate::core::formats::{
-    file_content::ImageFormatExtras,
+    file_content::{Content, ImageFormatExtras},
     image::{EXIFData, Metadata},
 };
 
 pub struct ImageReportOutput {
+    pub content: Content,
     pub format: String,
     pub input_bytes: usize,
     pub width: usize,
@@ -18,4 +19,8 @@ pub struct ImageReportOutput {
 
 pub trait ImageFileReport {
     fn report(&self, input: &[u8]) -> Result<ImageReportOutput>;
+}
+
+pub trait ImageFileReportPrinter {
+    fn print_report(&self, report: &ImageReportOutput) -> Result<()>;
 }

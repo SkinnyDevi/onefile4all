@@ -1,4 +1,4 @@
-pub fn format_bytes(size: u64) -> String {
+pub fn format_bytes(size: usize) -> String {
     const UNITS: [&str; 6] = ["B", "KB", "MB", "GB", "TB", "PB"];
     let mut size = size as f64;
     let mut unit = 0;

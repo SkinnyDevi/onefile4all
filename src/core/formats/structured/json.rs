@@ -1,12 +1,13 @@
 use anyhow::Result;
 
 use crate::core::formats::{
+    byte_formatter,
     file_content::{Content, StructuredData, StructuredFormatExtras},
     file_format::FileFormat,
     serial::{Deserializer, Serializer},
     structured::{
         base_format::StructuredFileFormat,
-        reporting::{StructuredFileReport, StructuredReportOutput},
+        reporting::{StructuredFileReport, StructuredFileReportPrinter, StructuredReportOutput},
     },
 };
 
@@ -61,7 +62,30 @@ impl StructuredFileReport for JsonStructuredFileFormat {
             format: self.id().to_owned(),
             input_bytes: input.len(),
             extras: extras_opt,
+            content,
         })
+    }
+}
+
+impl StructuredFileReportPrinter for JsonStructuredFileFormat {
+    fn print_report(&self, report: &StructuredReportOutput) -> Result<()> {
+        println!("JSON Report:");
+        println!(
+            "- Input Size: {} bytes ({})",
+            report.input_bytes,
+            byte_formatter::format_bytes(report.input_bytes)
+        );
+
+        if let Some(extras_opt) = &report.extras {
+            println!(
+                "- Schema: {}",
+                extras_opt.schema.as_ref().unwrap_or(&"None".to_owned())
+            );
+        } else {
+            println!("- Schema: None");
+        }
+
+        Ok(())
     }
 }
 
