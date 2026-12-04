@@ -3,37 +3,29 @@ use std::io::Cursor;
 use image::ImageReader;
 
 use crate::core::formats::{
+    codec_opts::ImageCodecOptions,
     file_content::{Content, ImageFormatExtras},
     file_format::FileFormat,
     image::{
         EXIFData, Metadata,
         base_format::ImageFileFormat,
-        reporting::{ImageFileReport, ImageFileReportPrinter},
+        reporting::{ImageFileReport, ImageFileReportPrinter, ImageReportOutput},
     },
     serial::{ImageDeserializer, ImageSerializer},
 };
 
-static DEFAULT_QUALITY: u8 = 85;
-
 pub struct WebpImageFileFormat;
 
 impl ImageSerializer for WebpImageFileFormat {
-    fn serialize(
-        &self,
-        _data: &Content,
-        quality: Option<u8>,
-        preserve_metadata: Option<bool>,
-    ) -> anyhow::Result<Vec<u8>> {
-        let _quality = quality.unwrap_or(DEFAULT_QUALITY);
-        let _preserve_metadata = preserve_metadata.unwrap_or(true);
+    fn serialize(&self, _data: &Content, opts: &ImageCodecOptions) -> anyhow::Result<Vec<u8>> {
+        let _quality = opts.quality;
+        let _preserve_metadata = opts.preserve_metadata;
         todo!()
     }
 }
 
 impl ImageDeserializer for WebpImageFileFormat {
-    fn deserialize(&self, raw: &[u8], quality: Option<u8>) -> anyhow::Result<Content> {
-        let _quality = quality.unwrap_or(DEFAULT_QUALITY);
-
+    fn deserialize(&self, raw: &[u8], _opts: &ImageCodecOptions) -> anyhow::Result<Content> {
         let img = ImageReader::new(Cursor::new(raw))
             .with_guessed_format()
             .expect("Could not start WebP image reader");
@@ -51,13 +43,13 @@ impl ImageDeserializer for WebpImageFileFormat {
 }
 
 impl ImageFileReport for WebpImageFileFormat {
-    fn report(&self, _input: &[u8]) -> anyhow::Result<super::reporting::ImageReportOutput> {
+    fn report(&self, _input: &[u8]) -> anyhow::Result<ImageReportOutput> {
         todo!()
     }
 }
 
 impl ImageFileReportPrinter for WebpImageFileFormat {
-    fn print_report(&self, report: &super::reporting::ImageReportOutput) -> anyhow::Result<()> {
+    fn print_report(&self, _report: &ImageReportOutput) -> anyhow::Result<()> {
         todo!()
     }
 }

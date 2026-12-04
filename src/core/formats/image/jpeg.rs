@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use std::io::{BufWriter, Cursor};
 
 use crate::core::formats::byte_formatter;
+use crate::core::formats::codec_opts::ImageCodecOptions;
 use crate::core::formats::file_content::Content;
 use crate::core::formats::file_format::FileFormat;
 use crate::core::formats::image::base_format::{self, ImageFileFormat};
@@ -62,12 +63,7 @@ fn serialize_exifdata(exif: &Option<EXIFData>) -> Option<Vec<u8>> {
 }
 
 impl ImageSerializer for JpegImageFileFormat {
-    fn serialize(
-        &self,
-        data: &Content,
-        quality: Option<u8>,
-        preserve_metadata: Option<bool>,
-    ) -> Result<Vec<u8>> {
+    fn serialize(&self, data: &Content, opts: &ImageCodecOptions) -> Result<Vec<u8>> {
         if let Content::Image {
             bytes,
             metadata,
@@ -75,8 +71,8 @@ impl ImageSerializer for JpegImageFileFormat {
             ..
         } = data
         {
-            let quality = quality.unwrap_or(DEFAULT_QUALITY);
-            let preserve_metadata = preserve_metadata.unwrap_or(true);
+            let quality = opts.quality;
+            let preserve_metadata = opts.preserve_metadata;
 
             let img_metadata = metadata
                 .as_ref()
@@ -133,8 +129,8 @@ impl ImageSerializer for JpegImageFileFormat {
 }
 
 impl ImageDeserializer for JpegImageFileFormat {
-    fn deserialize(&self, raw: &[u8], quality: Option<u8>) -> Result<Content> {
-        let quality = quality.unwrap_or(DEFAULT_QUALITY);
+    fn deserialize(&self, raw: &[u8], opts: &ImageCodecOptions) -> Result<Content> {
+        let quality = opts.quality;
 
         let mut decoder = JpegDecoder::new(Cursor::new(raw));
         let pixels = decoder
@@ -186,7 +182,7 @@ impl ImageDeserializer for JpegImageFileFormat {
 impl ImageFileReport for JpegImageFileFormat {
     fn report(&self, input: &[u8]) -> Result<ImageReportOutput> {
         let content = self
-            .deserialize(input, Some(DEFAULT_QUALITY))
+            .deserialize(input, &ImageCodecOptions::default())
             .expect("Failed to parse JPEG for report!");
         let (metadata, exifdata, extra_opts) = match content.clone() {
             Content::Image {

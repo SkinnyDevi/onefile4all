@@ -2,16 +2,36 @@ use std::path::PathBuf;
 
 use crate::{
     commands::{Command, context::ExecutionContext},
-    core::io,
+    core::{
+        formats::codec_opts::{CodecOptions, ImageCodecOptions, StructuredCodecOptions},
+        io,
+    },
     format_error, log_info,
-    registry::{registered_converter::RegisteredConverter, registered_format::CodecOptions},
 };
 
 pub struct ConvertOptions {
     pub input: PathBuf,
     pub output: PathBuf,
+
+    // Image Opts
     pub quality: u8,
     pub metadata: bool,
+    pub exif: bool,
+    pub exif_to_ztxt: bool,
+}
+
+impl ConvertOptions {
+    fn into_codec(&self) -> CodecOptions {
+        CodecOptions {
+            structured: StructuredCodecOptions {},
+            image: ImageCodecOptions {
+                quality: self.quality,
+                preserve_metadata: self.metadata,
+                exif: self.exif,
+                exif_to_ztxt: self.exif_to_ztxt,
+            },
+        }
+    }
 }
 
 impl Command for ConvertOptions {
@@ -34,11 +54,7 @@ impl Command for ConvertOptions {
             out_format.id().to_uppercase()
         );
 
-        let opts = CodecOptions {
-            quality: Some(self.quality),
-            preserve_metadata: Some(self.metadata),
-        };
-
+        let opts = self.into_codec();
         let parsed_input = in_format
             .deserialize(&io::read_file(&input, ctx.quiet), &opts)
             .expect(format_error!("Could not parse file"));

@@ -12,6 +12,7 @@ use std::{
 use crate::{
     core::formats::{
         byte_formatter,
+        codec_opts::ImageCodecOptions,
         file_content::{Content, ImageFormatExtras},
         file_format::FileFormat,
         image::{
@@ -63,12 +64,7 @@ fn serialize_text_chunks(
 }
 
 impl ImageSerializer for PngImageFileFormat {
-    fn serialize(
-        &self,
-        data: &Content,
-        _quality: Option<u8>,
-        preserve_metadata: Option<bool>,
-    ) -> Result<Vec<u8>> {
+    fn serialize(&self, data: &Content, opts: &ImageCodecOptions) -> Result<Vec<u8>> {
         if let Content::Image {
             bytes,
             metadata,
@@ -76,7 +72,7 @@ impl ImageSerializer for PngImageFileFormat {
             ..
         } = data
         {
-            let preserve_metadata = preserve_metadata.unwrap_or(true);
+            let preserve_metadata = opts.preserve_metadata;
 
             let img_metadata = metadata
                 .as_ref()
@@ -117,7 +113,7 @@ impl ImageSerializer for PngImageFileFormat {
 }
 
 impl ImageDeserializer for PngImageFileFormat {
-    fn deserialize(&self, raw: &[u8], _quality: Option<u8>) -> Result<Content> {
+    fn deserialize(&self, raw: &[u8], _opts: &ImageCodecOptions) -> Result<Content> {
         let decoder = PngDecoder::new(Cursor::new(raw));
         let mut reader = decoder
             .read_info()
@@ -176,7 +172,7 @@ impl ImageDeserializer for PngImageFileFormat {
 impl ImageFileReport for PngImageFileFormat {
     fn report(&self, input: &[u8]) -> Result<ImageReportOutput> {
         let content = self
-            .deserialize(input, Some(DEFAULT_QUALITY))
+            .deserialize(input, &ImageCodecOptions::default())
             .expect("Failed to parse PNG for report!");
         let (metadata, exifdata, extras_opts) = match content.clone() {
             Content::Image {

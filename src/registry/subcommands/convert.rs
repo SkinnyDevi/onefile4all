@@ -18,6 +18,12 @@ pub struct ClapConvertOptions {
     /// Preserve any metadata existing in file (EXIF, iTXt, ICC profiles, ...)
     #[clap(long, default_value = "false")]
     pub metadata: bool,
+    /// Copy the eXIf data into the new format (if supported)
+    #[clap(long, default_value = "false")]
+    pub exif: bool,
+    /// Move eXIf data to zTXt chunk (old 2017 PNG format)
+    #[clap(long, default_value = "false")]
+    pub exif_to_ztxt: bool,
 }
 
 impl OffaClapCommand for ClapConvertOptions {
@@ -27,6 +33,8 @@ impl OffaClapCommand for ClapConvertOptions {
             output: self.output.to_owned(),
             quality: self.quality,
             metadata: self.metadata,
+            exif: self.exif,
+            exif_to_ztxt: self.exif_to_ztxt,
         })
     }
 }
