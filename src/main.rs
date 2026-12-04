@@ -1,11 +1,6 @@
 use clap::Parser;
 
-mod cli;
-mod commands;
-mod core;
-mod registry;
-
-use crate::{
+use onefile4all::{
     cli::{command::CommandRunner, logger},
     commands::context::ExecutionContext,
     registry::{clap::ClapArgs, format::FormatRegistry},
