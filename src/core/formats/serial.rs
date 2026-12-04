@@ -1,6 +1,6 @@
 use anyhow::Result;
 
-use crate::core::formats::{codec_opts::ImageCodecOptions, file_content::Content};
+use crate::core::formats::{codec_opts::image::ImageCodecOptions, file_content::Content};
 
 pub trait Serializer {
     fn serialize(&self, data: &Content) -> Result<Vec<u8>>;

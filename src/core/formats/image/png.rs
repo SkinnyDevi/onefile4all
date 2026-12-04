@@ -12,7 +12,7 @@ use std::{
 use crate::{
     core::formats::{
         byte_formatter,
-        codec_opts::ImageCodecOptions,
+        codec_opts::image::ImageCodecOptions,
         file_content::{Content, ImageFormatExtras},
         file_format::FileFormat,
         image::{

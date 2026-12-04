@@ -3,7 +3,11 @@ use std::path::PathBuf;
 use crate::{
     commands::{Command, context::ExecutionContext},
     core::{
-        formats::codec_opts::{CodecOptions, ImageCodecOptions, StructuredCodecOptions},
+        formats::codec_opts::{
+            CodecOptions,
+            image::{ImageCodecOptions, png::PngImageCodecOptions},
+            structured::StructuredCodecOptions,
+        },
         io,
     },
     format_error, log_info,
@@ -21,14 +25,16 @@ pub struct ConvertOptions {
 }
 
 impl ConvertOptions {
-    fn into_codec(&self) -> CodecOptions {
+    fn to_codec(&self) -> CodecOptions {
         CodecOptions {
             structured: StructuredCodecOptions {},
             image: ImageCodecOptions {
                 quality: self.quality,
                 preserve_metadata: self.metadata,
                 exif: self.exif,
-                exif_to_ztxt: self.exif_to_ztxt,
+                png: PngImageCodecOptions {
+                    exif_to_ztxt: self.exif_to_ztxt,
+                },
             },
         }
     }
@@ -54,9 +60,9 @@ impl Command for ConvertOptions {
             out_format.id().to_uppercase()
         );
 
-        let opts = self.into_codec();
+        let opts = self.to_codec();
         let parsed_input = in_format
-            .deserialize(&io::read_file(&input, ctx.quiet), &opts)
+            .deserialize(&io::read_file(input, ctx.quiet), &opts)
             .expect(format_error!("Could not parse file"));
         let converter = ctx
             .registry

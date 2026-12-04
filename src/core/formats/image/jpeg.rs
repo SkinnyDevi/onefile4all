@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::io::{BufWriter, Cursor};
 
 use crate::core::formats::byte_formatter;
-use crate::core::formats::codec_opts::ImageCodecOptions;
+use crate::core::formats::codec_opts::image::ImageCodecOptions;
 use crate::core::formats::file_content::Content;
 use crate::core::formats::file_format::FileFormat;
 use crate::core::formats::image::base_format::{self, ImageFileFormat};
