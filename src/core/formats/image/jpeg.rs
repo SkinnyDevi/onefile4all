@@ -1,4 +1,4 @@
-use anyhow::Result;
+use anyhow::{Error, Result};
 use img_parts::jpeg::Jpeg;
 use img_parts::{Bytes, ImageEXIF};
 use jpeg_decoder::{Decoder as JpegDecoder, PixelFormat as JpegPixelFormat};
@@ -19,22 +19,24 @@ use crate::core::formats::image::{decoders, encoders};
 use crate::core::formats::serial::{ImageDeserializer, ImageSerializer};
 use crate::{format_error, log_info};
 
-static DEFAULT_QUALITY: u8 = 85;
-
 pub struct JpegImageFileFormat;
 
-fn jpeg_quality_notify(jpeg_quality: u8) -> Option<Result<Content>> {
+fn jpeg_quality_notify(jpeg_quality: u8) -> Option<Result<Vec<u8>, Error>> {
     if jpeg_quality > 100 {
         return Some(Err(anyhow::anyhow!(
             "JPEG quality must be between 0 and 100, got {}!",
             jpeg_quality
         )));
-    } else if jpeg_quality < 1 {
+    }
+
+    if jpeg_quality < 1 {
         return Some(Err(anyhow::anyhow!(
             "JPEG quality must be between 0 and 100, got {}!",
             jpeg_quality
         )));
-    } else if jpeg_quality != 85 {
+    }
+
+    if jpeg_quality != 85 {
         log_info!("Using JPEG with quality {}", jpeg_quality);
     }
     None
@@ -53,10 +55,12 @@ fn deserialize_exifdata(input: &[u8]) -> Option<EXIFData> {
 }
 
 fn serialize_exifdata(exif: &Option<EXIFData>) -> Option<Vec<u8>> {
-    if let Some(exif) = exif {
-        if !exif.is_empty() {
-            return Some(encoders::exif::exifdata_to_user_comment_bytes(exif));
-        }
+    if exif.is_none() {
+        return None;
+    }
+
+    if let Some(exifdata) = exif {
+        return Some(encoders::exif::exifdata_to_user_comment_bytes(exifdata));
     }
 
     None
@@ -73,6 +77,10 @@ impl ImageSerializer for JpegImageFileFormat {
         {
             let quality = opts.quality;
             let preserve_metadata = opts.preserve_metadata;
+
+            if let Some(err) = jpeg_quality_notify(quality) {
+                return err;
+            }
 
             let img_metadata = metadata
                 .as_ref()
@@ -103,25 +111,24 @@ impl ImageSerializer for JpegImageFileFormat {
                 return Ok(image_bytes);
             }
 
-            return match serialize_exifdata(exifdata) {
-                Some(exif_bytes) => {
-                    let mut img = Jpeg::from_bytes(Bytes::from(image_bytes)).map_err(|e| {
-                        anyhow::anyhow!("Failed to parse JPEG for EXIF insertion: {}", e)
+            if let Some(exif_bytes) = serialize_exifdata(exifdata) {
+                let mut img = Jpeg::from_bytes(Bytes::from(image_bytes)).map_err(|e| {
+                    anyhow::anyhow!("Failed to parse JPEG for EXIF insertion: {}", e)
+                })?;
+
+                let mut image_bytes_with_exif = Vec::new();
+                {
+                    let mut buff = BufWriter::new(&mut image_bytes_with_exif);
+                    img.set_exif(Some(Bytes::from(exif_bytes)));
+                    img.encoder().write_to(&mut buff).map_err(|e| {
+                        anyhow::anyhow!("Failed to serialize JPEG with EXIF: {}", e)
                     })?;
-
-                    let mut image_bytes_with_exif = Vec::new();
-                    {
-                        let mut buff = BufWriter::new(&mut image_bytes_with_exif);
-                        img.set_exif(Some(Bytes::from(exif_bytes)));
-                        img.encoder().write_to(&mut buff).map_err(|e| {
-                            anyhow::anyhow!("Failed to serialize JPEG with EXIF: {}", e)
-                        })?;
-                    }
-
-                    return Ok(image_bytes_with_exif);
                 }
-                None => Ok(image_bytes),
-            };
+
+                Ok(image_bytes_with_exif)
+            } else {
+                Ok(image_bytes)
+            }
         } else {
             anyhow::bail!("Invalid content for JPEG")
         }
@@ -130,7 +137,7 @@ impl ImageSerializer for JpegImageFileFormat {
 
 impl ImageDeserializer for JpegImageFileFormat {
     fn deserialize(&self, raw: &[u8], opts: &ImageCodecOptions) -> Result<Content> {
-        let quality = opts.quality;
+        // let quality = opts.quality;
 
         let mut decoder = JpegDecoder::new(Cursor::new(raw));
         let pixels = decoder
@@ -165,9 +172,6 @@ impl ImageDeserializer for JpegImageFileFormat {
         metadata.insert("height".to_string(), info.height.to_string());
 
         let exifdata = deserialize_exifdata(raw);
-        if let Some(err) = jpeg_quality_notify(quality) {
-            return err;
-        }
 
         Ok(Content::Image {
             bytes: rgba_pixels,

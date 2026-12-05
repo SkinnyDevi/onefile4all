@@ -7,6 +7,7 @@ use crate::{
         converters::{
             base_converter::{FileConverter, ReverseConverter},
             jpeg_to_png::JpegToPngImageFileConverter,
+            json_to_yaml::JsonToYamlFileConverter,
         },
         formats::{
             image::{
@@ -115,6 +116,7 @@ impl FormatRegistry {
         reg.register_image(PngImageFileFormat);
         reg.register_image(WebpImageFileFormat);
 
+        reg.register_bidirectional_converter(JsonToYamlFileConverter);
         reg.register_bidirectional_converter(JpegToPngImageFileConverter);
 
         reg
