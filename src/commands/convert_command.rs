@@ -70,7 +70,7 @@ impl Command for ConvertOptions {
             .expect("Converter not found in registry");
 
         let converted_content = converter
-            .convert(&parsed_input)
+            .convert(&parsed_input, &opts)
             .expect(format_error!("Conversion failed"));
 
         let serialized_output = out_format

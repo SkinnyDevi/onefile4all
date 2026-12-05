@@ -476,8 +476,7 @@ fn parse_exif_type7(tag: u16, count: u32, data: &[u8], endian: Endian) -> Result
     match tag {
         0x9000 | 0xA000 => {
             // ExifVersion (0x9000), FlashpixVersion (0xA000)
-            let str_val = String::from_utf8_lossy(data).to_string();
-            return Ok(str_val);
+            Ok(String::from_utf8_lossy(data).to_string())
         }
         0x9286 => {
             // UserComment (0x9286)
@@ -485,6 +484,7 @@ fn parse_exif_type7(tag: u16, count: u32, data: &[u8], endian: Endian) -> Result
             if count < 8 {
                 return Err(anyhow!("UserComment too short"));
             }
+
             let code = &data[0..8];
             let comment_data = &data[8..];
             let comment_str = match code {
@@ -525,7 +525,8 @@ fn parse_exif_type7(tag: u16, count: u32, data: &[u8], endian: Endian) -> Result
                     return Ok(hex_s);
                 }
             };
-            return Ok(comment_str);
+
+            Ok(comment_str)
         }
         0x9101 => {
             // ComponentsConfiguration (0x9101)
@@ -549,7 +550,8 @@ fn parse_exif_type7(tag: u16, count: u32, data: &[u8], endian: Endian) -> Result
                     _ => format!("?{}", b),
                 })
                 .collect();
-            return Ok(comps.join(""));
+
+            Ok(comps.join(""))
         }
         0xA300 => {
             // FileSource (0xA300)
@@ -561,7 +563,7 @@ fn parse_exif_type7(tag: u16, count: u32, data: &[u8], endian: Endian) -> Result
                 3 => "Digital Camera".to_string(),
                 v => format!("Unknown ({})", v),
             };
-            return Ok(source);
+            Ok(source)
         }
         0x927C => {
             // MakerNote (0x927C) (Vendor specific)
@@ -571,7 +573,7 @@ fn parse_exif_type7(tag: u16, count: u32, data: &[u8], endian: Endian) -> Result
                 }
                 write!(&mut s, "0x{:02X}", byte)?;
             }
-            return Ok(s);
+            Ok(s)
         }
         _ => {
             for byte in data {
@@ -580,7 +582,7 @@ fn parse_exif_type7(tag: u16, count: u32, data: &[u8], endian: Endian) -> Result
                 }
                 write!(&mut s, "0x{:02X}", byte)?;
             }
-            return Ok(s);
+            Ok(s)
         }
     }
 }
@@ -602,7 +604,7 @@ fn value_to_string(ty: u16, count: u32, data: &[u8], endian: Endian, tag: u16) -
             s.push_str(", ");
         }
         match ty {
-            1 => write!(&mut s, "{}", data[off] as u8)?,
+            1 => write!(&mut s, "{}", data[off])?,
             2 => {
                 let str_data = &data[0..count as usize];
                 let str_val = String::from_utf8_lossy(str_data)

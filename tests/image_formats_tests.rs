@@ -14,7 +14,10 @@ use onefile4all::core::{
         jpeg_to_png::JpegToPngImageFileConverter,
     },
     formats::{
-        codec_opts::image::{ImageCodecOptions, png::PngImageCodecOptions},
+        codec_opts::{
+            CodecOptions,
+            image::{ImageCodecOptions, png::PngImageCodecOptions},
+        },
         file_content::{Content, ImageFormatExtras},
         file_format::FileFormat,
         image::{
@@ -87,7 +90,9 @@ fn jpeg_format_parses_little_and_big_endian_exif() {
 fn jpeg_format_preserve_metadata_controls_exif_output() {
     let fmt = JpegImageFileFormat;
     let raw = sample_jpeg_with_exif(12, 12, &build_sample_exif_le());
-    let decoded = fmt.deserialize(&raw, &ImageCodecOptions::default()).unwrap();
+    let decoded = fmt
+        .deserialize(&raw, &ImageCodecOptions::default())
+        .unwrap();
 
     let keep_opts = ImageCodecOptions {
         quality: 85,
@@ -123,7 +128,10 @@ fn jpeg_format_rejects_invalid_inputs_and_quality_without_panicking() {
 
     assert!(fmt.deserialize(b"not a jpeg", &default_opts).is_err());
     assert!(fmt.report(b"not a jpeg").is_err());
-    assert!(fmt.serialize(&Content::Raw(vec![1, 2]), &default_opts).is_err());
+    assert!(
+        fmt.serialize(&Content::Raw(vec![1, 2]), &default_opts)
+            .is_err()
+    );
 
     let missing_meta = Content::Image {
         bytes: make_rgba_pixels(4, 4),
@@ -389,8 +397,7 @@ fn jpeg_to_png_converter_bidirectional_pipeline() {
     let raw_jpg = sample_jpeg_with_exif(12, 10, &build_sample_exif_le());
     let jpg_content = jpg_fmt.deserialize(&raw_jpg, &opts).unwrap();
 
-    let (png_content, back_to_jpg_content) =
-        assert_bidirectional_types(&converter, &jpg_content);
+    let (png_content, back_to_jpg_content) = assert_bidirectional_types(&converter, &jpg_content);
 
     let png_bytes = png_fmt.serialize(&png_content, &opts).unwrap();
     let reparsed_png = png_fmt.deserialize(&png_bytes, &opts).unwrap();
@@ -430,7 +437,12 @@ fn jpeg_to_png_converter_bidirectional_pipeline() {
 
 #[test]
 fn jpeg_to_png_converter_rejects_non_image_content() {
+    let opts = CodecOptions::default();
     let converter = JpegToPngImageFileConverter;
-    assert!(converter.convert(&Content::Raw(vec![1, 2])).is_err());
-    assert!(converter.reverse_convert(&Content::Raw(vec![1, 2])).is_err());
+    assert!(converter.convert(&Content::Raw(vec![1, 2]), &opts).is_err());
+    assert!(
+        converter
+            .reverse_convert(&Content::Raw(vec![1, 2]), &opts)
+            .is_err()
+    );
 }

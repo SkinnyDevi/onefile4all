@@ -7,6 +7,7 @@ use onefile4all::core::{
         json_to_yaml::JsonToYamlFileConverter,
     },
     formats::{
+        codec_opts::CodecOptions,
         file_content::Content,
         file_format::FileFormat,
         serial::{Deserializer, Serializer},
@@ -84,7 +85,9 @@ fn yaml_format_report_and_print() {
     assert!(fmt.print_report(&report).is_ok());
 
     let seq = b"- item1\n- item2\n";
-    let seq_report = fmt.report(seq).expect("YAML sequence report should succeed");
+    let seq_report = fmt
+        .report(seq)
+        .expect("YAML sequence report should succeed");
     assert!(fmt.print_report(&seq_report).is_ok());
 }
 
@@ -100,8 +103,7 @@ fn json_to_yaml_converter_forward_and_reverse() {
     let raw_json = br#"{"app":"offa","num":7,"ratio":3.5,"flag":true,"nil":null,"arr":[1,"a"]}"#;
     let parsed_json = json_fmt.deserialize(raw_json).unwrap();
 
-    let (as_yaml_content, roundtripped_json) =
-        assert_bidirectional_types(&converter, &parsed_json);
+    let (as_yaml_content, roundtripped_json) = assert_bidirectional_types(&converter, &parsed_json);
 
     let yaml_bytes = yaml_fmt
         .serialize(&as_yaml_content)
@@ -123,7 +125,12 @@ fn json_to_yaml_converter_forward_and_reverse() {
 
 #[test]
 fn json_to_yaml_converter_rejects_non_structured_content() {
+    let opts = CodecOptions::default();
     let converter = JsonToYamlFileConverter;
-    assert!(converter.convert(&Content::Raw(vec![0, 1])).is_err());
-    assert!(converter.reverse_convert(&Content::Raw(vec![0, 1])).is_err());
+    assert!(converter.convert(&Content::Raw(vec![0, 1]), &opts).is_err());
+    assert!(
+        converter
+            .reverse_convert(&Content::Raw(vec![0, 1]), &opts)
+            .is_err()
+    );
 }

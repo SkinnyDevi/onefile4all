@@ -15,6 +15,7 @@ use onefile4all::{
         converters::base_converter::{FileConverter, ReverseConverter},
         formats::{
             byte_formatter::format_bytes,
+            codec_opts::CodecOptions,
             file_content::Content,
             file_format::FileFormat,
             serial::{Deserializer, Serializer},
@@ -114,17 +115,21 @@ impl FileConverter for MockUppercaseConverter {
     fn target_id(&self) -> &'static str {
         "mfb"
     }
-    fn convert(&self, input: &Content) -> Result<Content> {
+    fn convert(&self, input: &Content, _opts: &CodecOptions) -> Result<Content> {
         match input {
-            Content::Raw(b) => Ok(Content::Raw(b.iter().map(|c| c.to_ascii_uppercase()).collect())),
+            Content::Raw(b) => Ok(Content::Raw(
+                b.iter().map(|c| c.to_ascii_uppercase()).collect(),
+            )),
             _ => anyhow::bail!("expected raw"),
         }
     }
 }
 impl ReverseConverter for MockUppercaseConverter {
-    fn reverse_convert(&self, input: &Content) -> Result<Content> {
+    fn reverse_convert(&self, input: &Content, _opts: &CodecOptions) -> Result<Content> {
         match input {
-            Content::Raw(b) => Ok(Content::Raw(b.iter().map(|c| c.to_ascii_lowercase()).collect())),
+            Content::Raw(b) => Ok(Content::Raw(
+                b.iter().map(|c| c.to_ascii_lowercase()).collect(),
+            )),
             _ => anyhow::bail!("expected raw"),
         }
     }
@@ -147,13 +152,19 @@ fn registry_supports_case_insensitive_lookup_and_decoupled_implementations() {
     reg.register_oneway_converter(MockUppercaseConverter);
 
     let a = reg.get_format("MFA").unwrap().clone();
-    let a_alias = reg.get_format_for_path(Path::new("/tmp/test.MockA")).unwrap().clone();
+    let a_alias = reg
+        .get_format_for_path(Path::new("/tmp/test.MockA"))
+        .unwrap()
+        .clone();
     assert_eq!(a.id(), "mfa");
     assert_eq!(a_alias.id(), "mfa");
 
+    let opts = CodecOptions::default();
     let b = reg.get_format("mfb").unwrap().clone();
     let fwd = reg.get_converter_from(&a, &b).unwrap();
-    let converted = fwd.convert(&Content::Raw(b"hello".to_vec())).unwrap();
+    let converted = fwd
+        .convert(&Content::Raw(b"hello".to_vec()), &opts)
+        .unwrap();
     match converted {
         Content::Raw(bytes) => assert_eq!(bytes, b"HELLO"),
         _ => panic!("expected Content::Raw"),
@@ -166,7 +177,9 @@ fn registry_supports_case_insensitive_lookup_and_decoupled_implementations() {
 
     reg.register_bidirectional_converter(MockUppercaseConverter);
     let rev = reg.get_converter_from(&b, &a).unwrap();
-    let back = rev.convert(&Content::Raw(b"HELLO".to_vec())).unwrap();
+    let back = rev
+        .convert(&Content::Raw(b"HELLO".to_vec()), &opts)
+        .unwrap();
     match back {
         Content::Raw(bytes) => assert_eq!(bytes, b"hello"),
         _ => panic!("expected Content::Raw"),

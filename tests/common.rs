@@ -20,7 +20,7 @@ use png::{ColorType as PngColorType, Encoder as PngEncoder};
 use onefile4all::core::{
     converters::base_converter::{FileConverter, ReverseConverter},
     formats::{
-        codec_opts::image::ImageCodecOptions,
+        codec_opts::{CodecOptions, image::ImageCodecOptions},
         file_content::Content,
         image::base_format::ImageFileFormat,
         structured::base_format::StructuredFileFormat,
@@ -137,10 +137,7 @@ pub fn sample_rgba_png(width: u32, height: u32) -> Vec<u8> {
         let mut enc = PngEncoder::new(BufWriter::new(&mut out), width, height);
         enc.set_color(PngColorType::Rgba);
         enc.set_depth(png::BitDepth::Eight);
-        enc.write_header()
-            .unwrap()
-            .write_image_data(&rgba)
-            .unwrap();
+        enc.write_header().unwrap().write_image_data(&rgba).unwrap();
     }
     out
 }
@@ -164,10 +161,7 @@ pub fn sample_gray_png(width: u32, height: u32) -> Vec<u8> {
         let mut enc = PngEncoder::new(BufWriter::new(&mut out), width, height);
         enc.set_color(PngColorType::Grayscale);
         enc.set_depth(png::BitDepth::Eight);
-        enc.write_header()
-            .unwrap()
-            .write_image_data(&gray)
-            .unwrap();
+        enc.write_header().unwrap().write_image_data(&gray).unwrap();
     }
     out
 }
@@ -373,7 +367,12 @@ pub fn assert_structured_roundtrip<F: StructuredFileFormat>(fmt: &F, raw: &[u8])
 
     match (&content, &reparsed) {
         (Content::Structured(a, _), Content::Structured(b, _)) => {
-            assert_eq!(a, b, "round-tripped structured data mismatch for {}", fmt.id());
+            assert_eq!(
+                a,
+                b,
+                "round-tripped structured data mismatch for {}",
+                fmt.id()
+            );
         }
         _ => panic!("expected Content::Structured from {}", fmt.id()),
     }
@@ -421,11 +420,12 @@ pub fn assert_bidirectional_types<C: FileConverter + ReverseConverter>(
     converter: &C,
     forward_input: &Content,
 ) -> (Content, Content) {
+    let opts = CodecOptions::default();
     let forward = converter
-        .convert(forward_input)
+        .convert(forward_input, &opts)
         .expect("forward convert should succeed");
     let reverse = converter
-        .reverse_convert(&forward)
+        .reverse_convert(&forward, &opts)
         .expect("reverse convert should succeed");
     (forward, reverse)
 }

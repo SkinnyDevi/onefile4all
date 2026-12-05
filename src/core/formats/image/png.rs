@@ -1,4 +1,5 @@
 use anyhow::Result;
+use image::EncodableLayout;
 use img_parts::{ImageEXIF, png::Png};
 use png::{
     ColorType as PngColorType, Compression, Decoder as PngDecoder, Encoder as PngEncoder,
@@ -19,14 +20,13 @@ use crate::{
             EXIFData, Metadata,
             base_format::{self, ImageFileFormat},
             decoders,
+            encoders::exif::build_exif_bytes,
             reporting::{ImageFileReport, ImageFileReportPrinter, ImageReportOutput},
         },
         serial::{ImageDeserializer, ImageSerializer},
     },
     format_error,
 };
-
-static DEFAULT_QUALITY: u8 = 85;
 
 pub struct PngImageFileFormat;
 
@@ -44,9 +44,7 @@ fn deserialize_exifdata(input: &[u8]) -> Option<EXIFData> {
 
 fn deserialize_text_chunks(input: &[u8]) -> HashMap<String, String> {
     let png = Png::from_bytes(input.to_vec().into()).expect("Failed to parse PNG for text chunks");
-    let parsed_text_chunks = decoders::t_ext::parse_text_chunk(&png);
-
-    parsed_text_chunks
+    decoders::t_ext::parse_text_chunk(&png)
 }
 
 fn serialize_text_chunks(
@@ -63,12 +61,21 @@ fn serialize_text_chunks(
     }
 }
 
+fn serialize_exif(data: Option<EXIFData>) -> Result<Vec<u8>> {
+    if let Some(exifdata) = data {
+        return build_exif_bytes(&exifdata, true);
+    }
+
+    build_exif_bytes(&EXIFData::new(), true)
+}
+
 impl ImageSerializer for PngImageFileFormat {
     fn serialize(&self, data: &Content, opts: &ImageCodecOptions) -> Result<Vec<u8>> {
         if let Content::Image {
             bytes,
             metadata,
             format_extras,
+            exifdata,
             ..
         } = data
         {
@@ -99,11 +106,23 @@ impl ImageSerializer for PngImageFileFormat {
                 serialize_text_chunks(&mut encoder, format_extras);
             }
 
-            encoder
+            let mut writer = encoder
                 .write_header()
-                .map_err(|e| anyhow::anyhow!("PNG header error: {}", e))?
+                .map_err(|e| anyhow::anyhow!("PNG header error: {}", e))?;
+
+            if preserve_metadata && opts.exif {
+                let exif_bytes = serialize_exif(exifdata.to_owned())
+                    .expect("Could not convert eXIf bytes for PNG");
+                writer.write_chunk(png::chunk::eXIf, exif_bytes.as_bytes())?;
+            }
+
+            writer
                 .write_image_data(bytes)
                 .map_err(|e| anyhow::anyhow!("PNG write error: {}", e))?;
+
+            writer
+                .finish()
+                .map_err(|e| anyhow::anyhow!("PNG finish error: {}", e))?;
 
             Ok(output)
         } else {

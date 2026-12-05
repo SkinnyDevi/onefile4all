@@ -4,7 +4,7 @@ use anyhow::Result;
 
 use crate::core::{
     converters::base_converter::{FileConverter, ReverseConverter},
-    formats::file_content::Content,
+    formats::{codec_opts::CodecOptions, file_content::Content},
 };
 
 #[derive(Clone)]
@@ -14,10 +14,10 @@ pub enum RegisteredConverter {
 }
 
 impl RegisteredConverter {
-    pub fn convert(&self, input: &Content) -> Result<Content> {
+    pub fn convert(&self, input: &Content, opts: &CodecOptions) -> Result<Content> {
         match self {
-            Self::Forward(file_converter) => file_converter.convert(input),
-            Self::Reverse(reverse_converter) => reverse_converter.reverse_convert(input),
+            Self::Forward(file_converter) => file_converter.convert(input, opts),
+            Self::Reverse(reverse_converter) => reverse_converter.reverse_convert(input, opts),
         }
     }
 }

@@ -369,9 +369,10 @@ fn write_ifd(tiff: &mut Vec<u8>, entries: &mut [Entry], exif_offset_pos: &mut Op
     }
     tiff.extend(0u32.to_le_bytes()); // next IFD = 0
     for (pos, entry) in backpatch {
-        if tiff.len() % 2 != 0 {
+        if !tiff.len().is_multiple_of(2) {
             tiff.push(0);
         }
+
         let data_offset = tiff.len() as u32;
         tiff.extend(entry.data.clone());
         tiff[pos..pos + 4].copy_from_slice(&data_offset.to_le_bytes());
@@ -391,7 +392,9 @@ pub fn build_exif_bytes(
         }
     }
 
-    let has_exif = ifds.get(&IfdType::Exif).map_or(false, |v| !v.is_empty());
+    let has_exif = ifds
+        .get(&IfdType::Exif)
+        .map_or_else(|| false, |v| !v.is_empty());
     if has_exif {
         let offset_entry = Entry {
             tag: 0x8769,
@@ -463,7 +466,5 @@ pub fn exifdata_to_user_comment_bytes(exifdata: &HashMap<String, String>) -> Vec
         format!("ASCII\0\0\0{}", comment.clone()),
     );
 
-    let exif_bytes = build_exif_bytes(&map, false).unwrap_or_default();
-
-    exif_bytes
+    build_exif_bytes(&map, false).unwrap_or_default()
 }
